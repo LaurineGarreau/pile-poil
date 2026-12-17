@@ -72,7 +72,12 @@ label.f{display:grid;gap:.35em;font-weight:900}
 /* plateau */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .board{position:relative;padding:calc(10% + 1.7em + (var(--lvs,1) - 1)*1.6em) 7% 0}
-.tv .board{width:min(100%,calc((100dvh - 23em)*1.5),70em);margin-inline:auto}
+.tv .board{--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*1.6em) 0 0}
+.tv .board .wheel{grid-column:2;grid-row:1}
+.tv .ends{display:contents}
+.tv .end.l{grid-column:1;grid-row:1;justify-self:end;max-width:100%}
+.tv .end.r{grid-column:3;grid-row:1;justify-self:start;max-width:100%;margin-left:0}
+@media(max-width:900px){.tv .board{--ww:min(calc((100dvh - 17em)*1.6),70vw);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv .board .wheel{grid-column:1/-1}.tv .end.l,.tv .end.r{grid-row:2;margin-top:.8em}.tv .end.l{grid-column:1;justify-self:start}.tv .end.r{grid-column:2;justify-self:end}}
 .phone .board.nod{padding:.8em 4% 0}
 .wheel{position:relative;width:100%;aspect-ratio:2/1}
 .wheel.drag{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -97,8 +102,8 @@ label.f{display:grid;gap:.35em;font-weight:900}
 @keyframes drop{from{transform:translate(-50%,-160%) scale(1.3);opacity:0}60%{opacity:1}}
 @keyframes fade{from{opacity:0}}
 .ends{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;margin-top:.9em}
-.end{display:flex;align-items:center;gap:.4em;max-width:49%;background:#fff;border:var(--bd);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:.35em .7em;font-family:"Bowlby One",sans-serif;font-size:1.02rem;line-height:1.12;overflow-wrap:anywhere}
-.tv .end{font-size:2em;padding:.3em .6em}
+.end{display:flex;align-items:center;gap:.4em;max-width:49%;background:#fff;border:var(--bd);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:.35em .7em;font-family:"Bowlby One",sans-serif;font-size:1.02rem;line-height:1.12;overflow-wrap:break-word;hyphens:auto}
+.tv .end{font-size:1.9em;padding:.35em .65em}
 .end.r{text-align:right;margin-left:auto}
 .end svg{flex:none;width:.75em;height:.75em}
 
@@ -143,7 +148,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .play{display:grid;grid-template-columns:minmax(0,1fr) 17em;gap:1.5em;padding:1.3em 1.6em;align-items:start;max-width:1900px;margin:0 auto;width:100%}
 .stage{display:grid;gap:1em}
 .who{font-size:1.25em;font-weight:900;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
-.clue{font-family:"Bowlby One",sans-serif;font-size:3.3em;line-height:1.02;overflow-wrap:anywhere}
+.clue{font-family:"Bowlby One",sans-serif;font-size:3em;line-height:1.02;overflow-wrap:break-word}
 .clue.wait{color:var(--soft);font-size:2.3em}
 .below{font-size:1.15em;display:grid;gap:.7em}
 .res{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5em .8em}
@@ -495,7 +500,7 @@ function onUp(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length
     case 'bye':p.online=false;ch=true;if(S.phase==='guess')checkAll();break;
     case 'leave':removeP(p,false);ch=true;break;
     case 'team':if(S.phase==='lobby'&&(m.team==='A'||m.team==='B')){p.team=m.team;ch=true}break;
-    case 'clue':if(S.phase==='clue'&&r.sid===p.id){const c=String(m.text||'').replace(/\s+/g,' ').trim().slice(0,60);if(c){r.clue=c;S.phase='guess';ch=true}}break;
+    case 'clue':if(S.phase==='clue'&&r.sid===p.id){r.clue='';S.phase='guess';ch=true}break;
     case 'reroll':if(S.phase==='clue'&&r.sid===p.id&&r.rerolls>0){r.rerolls--;r.card=draw();r.target=randT();sendPrivate();ch=true}break;
     case 'guess':{const v=num(m.v);if(S.phase==='guess'&&solo&&p.id!==r.sid&&v!=null){r.guesses[p.id]=v;ch=true;checkAll()}break}
     case 'unguess':if(S.phase==='guess'&&solo&&p.id in r.guesses){delete r.guesses[p.id];ch=true}break;
@@ -531,7 +536,7 @@ function removeP(p,kick){S.players=S.players.filter(x=>x!==p);if(kick){S.kicked.
   if(p.mj&&S.players.length)(S.players.find(x=>x.online)||S.players[0]).mj=true;
   if(S.r&&S.r.sid===p.id&&S.phase==='clue')skip();else if(S.phase==='guess')checkAll()}
 function start(){const on=S.players.filter(p=>p.online);
-  if(S.settings.mode==='solo'){if(on.length<2)return toast('Il faut au moins 2 joueurs.');const ids=on.map(p=>p.id);S.sched=[];let prev=null;
+  if(S.settings.mode==='solo'){if(on.length<1)return toast('Il faut au moins 1 joueur.');const ids=on.map(p=>p.id);S.sched=[];let prev=null;if(ids.length===1)S.sched=Array(5).fill(ids[0]);else
     for(let i=0;i<S.settings.laps;i++){const lap=shuffle([...ids]);if(lap.length>1&&lap[0]===prev)[lap[0],lap[1]]=[lap[1],lap[0]];S.sched.push(...lap);prev=lap[lap.length-1]}S.turn=0}
   else{const a=on.filter(p=>p.team==='A').length,b=on.filter(p=>p.team==='B').length;if(a<2||b<2)return toast('Il faut au moins 2 joueurs par équipe.');S.teams={A:0,B:0};S.teamTurn=Math.random()<.5?'A':'B';S.tIdx={A:0,B:0};S.again=false}
   S.players.forEach(p=>p.score=0);S.winner=null;S.final=false;buildDeck();startRound(1)}
@@ -541,11 +546,11 @@ function startRound(n){let sid;
     if(!findP(S.sched[S.turn]).online){const j=S.sched.findIndex((id,k)=>k>S.turn&&findP(id)&&findP(id).online);
       if(j>0)[S.sched[S.turn],S.sched[j]]=[S.sched[j],S.sched[S.turn]];
       else{S.sched.splice(S.turn,1);return startRound(n)}}
-    sid=S.sched[S.turn]}
+    sid=S.sched[S.turn];if(S.players.filter(p=>p.online).length<=1)sid=null}
   else{const T=S.teamTurn,mem=S.players.filter(p=>p.team===T),onl=mem.filter(p=>p.online),pool=onl.length?onl:mem;
     if(!pool.length){S.teamTurn=other(T);return startRound(n)}sid=pool[S.tIdx[T]++%pool.length].id}
   S.r={n,sid,team:S.settings.mode==='solo'?null:S.teamTurn,card:draw(),target:randT(),clue:'',rerolls:2,guesses:{},dart:50,locked:false,counter:null,res:null};
-  S.final=false;S.phase='clue';sendPrivate()}
+  S.final=false;S.phase=sid?'clue':'guess';sendPrivate()}
 let revT=0;
 function checkAll(){if(S.phase!=='guess'||S.settings.mode!=='solo')return;const r=S.r;
   const ok=()=>{const need=S.players.filter(p=>p.online&&p.id!==r.sid);return need.length>0&&need.every(p=>p.id in r.guesses)};
@@ -745,7 +750,7 @@ function tvLobby(st,isHost){const url=joinUrl(st.room),on=st.players.filter(p=>p
       <p class="muted">ou ouvrez <span class="url">${esc(url.replace(/^https?:\/\//,'').replace(/\?.*$/,''))}</span> et tapez le code</p><p class="bigcode">${esc(st.room)}</p>${local}</section>
     <section class="lcol"><div class="card"><h3>${plural(on.length,'joueur')} connecté${on.length>1?'s':''}</h3>${roster}</div>
       <div class="card">${isHost?settingsHTML(st,true):`<h3>Réglages</h3><p>${st.settings.mode==='solo'?'Chacun pour soi · '+plural(st.settings.laps,'tour'):'Deux équipes · premier à '+st.settings.goal}</p>`}</div></section></div>`}
-function canStart(st){const on=st.players.filter(p=>p.online);if(st.settings.mode==='solo')return on.length>=2?'':'Il faut au moins 2 joueurs connectés.';
+function canStart(st){const on=st.players.filter(p=>p.online);if(st.settings.mode==='solo')return on.length>=1?'':'Il faut au moins 1 joueur connecté.';
   const a=on.filter(p=>p.team==='A').length,b=on.filter(p=>p.team==='B').length;return a>=2&&b>=2?'':'Il faut au moins 2 joueurs dans chaque équipe.'}
 function settingsHTML(st,tv){const s=st.settings,why=canStart(st),pr=(k,v)=>String(s[k])===String(v);
   const segb=(k,v,l)=>`<button type="button" data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${pr(k,v)}">${l}</button>`;
@@ -763,9 +768,9 @@ function scoreHTML(st){if(st.settings.mode==='teams')return`<h3>Score</h3><div c
 function teamTag(t){return t?`<span class="chip" style="background:${TEAMS[t].color};color:#fff">Équipe ${TEAMS[t].name}</span>`:''}
 function tvPlay(st){const r=st.r;if(!r)return'';const solo=st.settings.mode==='solo',byId=id=>st.players.find(p=>p.id===id),s=byId(r.sid)||{name:'?',color:'#5a5a8c'};
   const sName=`${dot(s)} <b>${esc(s.name)}</b>`;let head,darts=[],target=null,side=null,below='',anim=false;
-  const clueHead=`<p class="who">${teamTag(r.team)}<span>Indice de ${sName}</span></p><p class="clue">« ${esc(r.clue)} »</p>`;
+  const clueHead=!r.sid?`<p class="who"><span>Entraînement en solo</span></p><p class="clue">Où se cache la cible ?</p>`:r.clue?`<p class="who">${teamTag(r.team)}<span>Indice de ${sName}</span></p><p class="clue">« ${esc(r.clue)} »</p>`:`<p class="who">${teamTag(r.team)}<span>${sName} a donné son indice</span></p><p class="clue">À vous de viser !</p>`;
   const teamDart=()=>[{k:'team',v:r.dart,c:TEAMS[r.team].color,t:'Équipe '+TEAMS[r.team].name}];
-  if(st.phase==='clue'){head=`<p class="who">${teamTag(r.team)}<span>${sName} est le Souffleur</span>${s.online===false?'<span class="muted">(hors ligne)</span>':''}</p><p class="clue wait">cherche un indice…</p>`}
+  if(st.phase==='clue'){head=`<p class="who">${teamTag(r.team)}<span>${sName} est le Souffleur</span>${s.online===false?'<span class="muted">(hors ligne)</span>':''}</p><p class="clue wait">regarde la cible et prépare son indice…</p>`}
   else{head=clueHead}
   if(st.phase==='guess'){if(solo){const g=st.players.filter(p=>p.id!==r.sid);below=`<p><b>${r.thrown.length} / ${g.length}</b> fléchettes lancées</p><div class="chips">${g.map(p=>chip(p,r.thrown.includes(p.id)?CHECK:'',r.thrown.includes(p.id)?'done':'')).join('')}</div>`}
     else{darts=teamDart();below=`<p>L’équipe <b>${TEAMS[r.team].name}</b> place sa fléchette… Toute l’équipe peut la bouger depuis son téléphone.</p>`}}
@@ -773,7 +778,7 @@ function tvPlay(st){const r=st.r;if(!r)return'';const solo=st.settings.mode==='s
   if(st.phase==='reveal'){target=r.target;anim=true;const res=r.res||{};
     if(solo){darts=Object.entries(r.guesses||{}).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,v,c:p.color,t:p.name,cls:'drop',i}});
       const list=[...(res.list||[])].sort((a,b)=>b.p-a.p);
-      below=`<ol class="res">${list.map(x=>{const p=byId(x.id);return p?`<li>${chip(p)}<span class="pt p${x.p}">+${x.p}</span></li>`:''}).join('')}</ol><p>Le Souffleur ${sName} gagne <span class="pt p${res.sp}">+${res.sp}</span> (la moyenne de la tablée)</p>`}
+      below=`<ol class="res">${list.map(x=>{const p=byId(x.id);return p?`<li>${chip(p)}<span class="pt p${x.p}">+${x.p}</span></li>`:''}).join('')}</ol>${r.sid?`<p>Le Souffleur ${sName} gagne <span class="pt p${res.sp}">+${res.sp}</span> (la moyenne de la tablée)`:''}</p>`}
     else{darts=teamDart().map(d=>({...d,cls:'drop'}));const o=other(r.team);if(r.counter)side={s:r.counter,v:r.dart,c:TEAMS[o].color};
       below=`<p class="verdict">${res.p===4?'Pile-poil ! ':''}Équipe ${TEAMS[r.team].name} : <span class="pt p${res.p}">+${res.p}</span></p>${r.counter?`<p>Équipe ${TEAMS[o].name} avait parié « ${r.counter==='L'?'à gauche':'à droite'} » : ${res.ok?'<span class="pt">+1</span> bien vu !':res.p===4?'pas de point sur un 4.':'raté.'}</p>`:''}${st.final?'':''}`}
     if(st.final)below+=`<p class="verdict">${st.settings.mode==='teams'&&st.winner&&TEAMS[st.winner]?'Victoire de l’équipe '+TEAMS[st.winner].name+' !':'Dernière manche terminée !'}</p>`}
@@ -815,15 +820,15 @@ function phoneMain(st,me){const r=st.r,solo=st.settings.mode==='solo',byId=id=>s
   if(!r)return'';
   const s=byId(r.sid)||{name:'?',color:'#5a5a8c'},iAmS=r.sid===me.id,pv=P.priv&&P.priv.n===r.n?P.priv:null;
   const myTeam=!solo&&me.team===r.team,tName=t=>TEAMS[t].name;
-  const clueBox=`<section class="banner"><p class="small muted">Indice de ${esc(s.name)}${r.team?' · Équipe '+tName(r.team):''}</p><p class="cluebig">« ${esc(r.clue)} »</p></section>`;
+  const clueBox=r.sid?`<section class="banner"><p class="small muted">Indice de ${esc(s.name)}${r.team?' · Équipe '+tName(r.team):''}</p><p class="cluebig">${r.clue?'« '+esc(r.clue)+' »':'Écoute son indice !'}</p></section>`:`<section class="banner"><p class="small muted">Entraînement en solo</p><p class="cluebig">Où se cache la cible ?</p></section>`;
   const live=Date.now()-P.lastLocal<900;
   if(st.phase==='clue'){
     if(iAmS){if(!pv)return'<section class="card center"><div class="spin"></div><p>Chargement de ta carte secrète…</p></section>';
-      return`<section class="banner hot"><h2>À toi de souffler !</h2><p>La cible est cachée ici. Trouve un mot, une personne, un objet… qui se place pile dessus entre les deux extrêmes.</p></section>
+      return`<section class="banner hot"><h2>À toi de souffler !</h2><p>La cible est cachée ici. Trouve un mot, une personne, un objet… qui tombe pile dessus, puis <b>dis ton indice à voix haute</b>.</p></section>
         ${board({card:pv.card,target:pv.target})}
-        <form class="clueform" id="clueform"><input type="text" id="clue" maxlength="60" placeholder="Ton indice…" autocomplete="off" enterkeyhint="send" value="${esc(G.inputs.clue||'')}"><button class="btn hot" type="submit">Envoyer</button></form>
+        <button class="btn hot wide big" data-a="said">J’ai dit mon indice</button>
         <button class="btn alt sm" data-a="reroll"${r.rerolls>0?'':' disabled'}>Changer de carte (${r.rerolls})</button>`}
-    return`<section class="banner"><p><b>${esc(s.name)}</b>${r.team?' (équipe '+tName(r.team)+')':''} cherche un indice…</p><p class="small muted">${solo?'Prépare-toi à viser !':myTeam?'C’est ton équipe qui va viser.':'L’autre équipe va viser, tu pourras parier ensuite.'}</p></section>${board({card:r.card})}`}
+    return`<section class="banner"><p><b>${esc(s.name)}</b>${r.team?' (équipe '+tName(r.team)+')':''} prépare son indice…</p><p class="small muted">${solo?'Prépare-toi à viser !':myTeam?'C’est ton équipe qui va viser.':'L’autre équipe va viser, tu pourras parier ensuite.'}</p></section>${board({card:r.card})}`}
   if(st.phase==='guess'){
     if(solo){if(iAmS)return`<section class="banner"><h2 style="font-size:1.4rem">Les autres visent…</h2><p><b>${r.thrown.length} / ${st.players.length-1}</b> fléchettes lancées. Pas un mot !</p></section>${pv?board({card:pv.card,target:pv.target}):board({card:r.card})}`;
       if(P.thrown)return`${clueBox}${board({card:r.card,darts:[{k:'me',v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">${r.thrown.length} / ${st.players.length-1} ont lancé.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
@@ -862,7 +867,7 @@ const ACT={
   skip:()=>{if(confirmStep('skip'))doMJ({cmd:'skip'})},end:()=>{if(confirmStep('end'))doMJ({cmd:'end'})},
   close:()=>{if(confirmStep('close'))hostClose()},
   kick:b=>doMJ({cmd:'kick',pid:b.dataset.v}),crown:b=>doMJ({cmd:'crown',pid:b.dataset.v}),move:b=>doMJ({cmd:'move',pid:b.dataset.v}),shuffle:()=>doMJ({cmd:'shuffle'}),
-  team:b=>send({t:'team',team:b.dataset.v}),reroll:()=>send({t:'reroll'}),
+  team:b=>send({t:'team',team:b.dataset.v}),reroll:()=>send({t:'reroll'}),said:()=>send({t:'clue'}),
   throw:()=>{P.thrown=true;send({t:'guess',v:P.v});render()},unthrow:()=>{P.thrown=false;send({t:'unguess'});render()},
   lock:()=>{if(confirmStep('lock')){send({t:'lock',v:P.v})}},
   counter:b=>send({t:'counter',side:b.dataset.v}),
