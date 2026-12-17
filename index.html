@@ -193,12 +193,11 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 @keyframes lbcount{from{--cnt:var(--p0)}to{--cnt:var(--p1)}}
 @keyframes pop{from{transform:scale(0);opacity:0}70%{transform:scale(1.2)}to{transform:scale(1);opacity:1}}
 .lbme{text-align:center;display:grid;gap:.7em;justify-items:center;animation:pop .5s both}
-.lbhero{display:flex;align-items:center;justify-content:center;gap:.6em}
-.lbnum{white-space:nowrap}
-.lbhero .dot{width:2.3em;height:2.3em;font-size:1.5em;border-width:3px;box-shadow:4px 4px 0 var(--ink)}
-.lbpos{display:grid;justify-items:start;font-family:"Bowlby One",sans-serif;font-size:4.6em;line-height:.95;text-shadow:4px 4px 0 var(--c)}
-.lbpos .small{font-family:inherit;font-size:.22em;text-shadow:none;color:var(--ink)}
-.lbpos sup{font-size:.4em}
+.lbhero{position:relative;margin:.3em 0 .7em}
+.lbhero .dot{width:3.4em;height:3.4em;font-size:2.6em;border-width:3px;box-shadow:5px 5px 0 var(--ink)}
+.lbrk{position:absolute;right:-.6em;bottom:-.3em;background:var(--c);color:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:.05em .55em;font-family:"Bowlby One",sans-serif;font-size:1.5em;box-shadow:3px 3px 0 var(--ink)}
+.lbrk sup,.lbpos sup{font-size:.55em}
+.lbpos{font-family:"Bowlby One",sans-serif;font-size:1.6em;line-height:1.1}
 .lbsub{font-weight:900;font-size:1.15em}
 .lbchips{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center}
 .lbchips .pt{font-size:1em;padding:.15em .6em}
@@ -912,7 +911,8 @@ function phoneScores(st,me){const rows=lbRows(st),duo=st.settings.mode==='duo',i
   const g=x.score-x.prev,up=x.from-x.to,a=rows[i-1],gap=a?a.score-x.score:0;
   const msg=i===0?(rows[1]&&rows[1].score===x.score?'À égalité en tête !':(duo?'En tête, ne lâchez rien !':'En tête, ne lâche rien !')):gap?`À ${plural(gap,'point')} de <b>${esc(a.name)}</b>`:`À égalité avec <b>${esc(a.name)}</b>`;
   return`${i===0?`<section class="banner hot center"><h2>${duo?'Votre duo est en tête !':'Tu es en tête !'}</h2></section>`:''}<section class="card lbme" style="--c:${col(x.color)}"><p class="small muted">Classement après la manche ${st.turn+1}</p>
-    <div class="lbhero">${dot(x)}<p class="lbpos"><span class="small">${duo?'Votre duo est':'Tu es'}</span><span class="lbnum">${ordn(x.rk)}</span></p></div>
+    <div class="lbhero">${dot(x)}<span class="lbrk">${ordn(x.rk)}</span></div>
+    <p class="lbpos">${duo?'Votre duo est':'Tu es'} ${ordn(x.rk)}</p>
     <p class="lbsub">${esc(x.name)} · ${plural(x.score,'point')}</p>
     ${g||up?`<div class="lbchips">${g?`<span class="pt p4">+${g} cette manche</span>`:''}${up>0?`<span class="pt">▲ ${plural(up,'place')}</span>`:up<0?`<span class="pt">▼ ${plural(-up,'place')}</span>`:''}</div>`:''}
     <p class="lbnext">${msg}</p></section>
