@@ -72,7 +72,7 @@ label.f{display:grid;gap:.35em;font-weight:900}
 /* plateau */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .board{position:relative;padding:calc(10% + 1.7em + (var(--lvs,1) - 1)*1.6em) 7% 0}
-.tv .board:not(.dboard){--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*2.6em) 0 0}
+.tv .board:not(.dboard){--ww:min(calc((100dvh - 25.5em)*1.65),54vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*2.6em) 0 0}
 .tv .board:not(.dboard) .wheel{grid-column:2;grid-row:1}
 .tv .board:not(.dboard) .ends{display:contents}
 .tv .board:not(.dboard) .end.l{grid-column:1;grid-row:1;justify-self:end;max-width:100%}
@@ -111,9 +111,9 @@ label.f{display:grid;gap:.35em;font-weight:900}
 @keyframes drop{from{transform:translate(-50%,-160%) scale(1.3);opacity:0}60%{opacity:1}}
 @keyframes fade{from{opacity:0}}
 .ends{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;margin-top:.9em}
-.end{display:flex;align-items:center;gap:.4em;max-width:49%;background:#fff;border:var(--bd);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:.35em .7em;font-family:"Bowlby One",sans-serif;font-size:1.02rem;line-height:1.12;overflow-wrap:break-word;hyphens:auto}
-.tv .board:not(.dboard) .end{font-size:1.9em;padding:.35em .65em}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:1.2em}
+.end{display:flex;align-items:center;gap:.4em;max-width:49%;padding:.1em 0;font-family:"Bowlby One",sans-serif;font-size:1.15rem;line-height:1.12;overflow-wrap:break-word;hyphens:auto}
+.tv .board:not(.dboard) .end{font-size:2.1em;padding:0}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(19em,27em));justify-content:center;gap:1.2em}
 .dcard{padding:.8em 1em}
 .dhead{font-weight:800}
 .dstat{font-weight:800;margin-top:.6em;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
@@ -164,6 +164,11 @@ label.f{display:grid;gap:.35em;font-weight:900}
 details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;align-items:center}
 .play{display:grid;grid-template-columns:minmax(0,1fr) 17em;gap:1.5em;padding:1.3em 1.6em;align-items:start;max-width:1900px;margin:0 auto;width:100%}
 .stage{display:grid;gap:1em}
+.play.full{grid-template-columns:minmax(0,1fr);max-width:1600px}
+.play.full .stage{justify-items:center;text-align:center}
+.play.full .stage>.board,.play.full .stage>.below,.play.full .stage>.dgrid{width:100%}
+.play.full .who{justify-content:center}
+.play.full .below .chips,.play.full .res{justify-content:center}
 .who{font-size:1.25em;font-weight:900;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
 .clue{font-family:"Bowlby One",sans-serif;font-size:3em;line-height:1.02;overflow-wrap:break-word}
 .clue.wait{color:var(--soft);font-size:2.3em}
@@ -175,9 +180,9 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .verdict{font-family:"Bowlby One",sans-serif;font-size:2em;line-height:1.1}
 @property --cnt{syntax:'<integer>';inherits:false;initial-value:0}
 .lbwrap{padding:1.3em 2em;max-width:1500px;margin:0 auto;width:100%}
-.lbt{font-family:"Bowlby One",sans-serif;font-weight:400;font-size:3em;line-height:1.05;margin:.1em 0 .5em}
-.lb{position:relative;height:calc(var(--n)*5.2em)}
-.lbr{position:absolute;left:0;right:0;top:calc(var(--to)*5.2em);height:4.4em;display:flex;align-items:center;gap:.7em;padding:0 1.2em;background:#fff;border:var(--bd);border-radius:16px;box-shadow:var(--sh);overflow:hidden;font-size:1.25em;animation:lbmove .9s cubic-bezier(.3,1.3,.5,1) .9s both}
+.lbt{font-family:"Bowlby One",sans-serif;font-weight:400;font-size:clamp(2em,6dvh,3em);line-height:1.05;margin:.1em 0 .4em}
+.lb{position:relative;--u:min(5.2em,calc((100dvh - 13.5em)/var(--n)));height:calc(var(--n)*var(--u))}
+.lbr{position:absolute;left:0;right:0;top:calc(var(--to)*var(--u));height:calc(var(--u)*.85);display:flex;align-items:center;gap:.7em;padding:0 1.2em;background:#fff;border:var(--bd);border-radius:16px;box-shadow:var(--sh);overflow:hidden;font-size:1.25em;animation:lbmove .9s cubic-bezier(.3,1.3,.5,1) .9s both}
 .lbr::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w1);background:var(--c);opacity:.22;animation:lbfill 1.1s ease-out .4s both;z-index:0}
 .lbr>*{position:relative;z-index:1}
 .lbr.lead{background:#fff6d6}
@@ -188,7 +193,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .lbup{color:#0a8a43;font-weight:900;animation:pop .4s 1.9s both}
 .lbs{font-family:"Bowlby One",sans-serif;font-weight:400;font-size:1.8em;min-width:2.2em;text-align:right;counter-reset:c var(--cnt);--cnt:var(--p1);animation:lbcount 1.1s ease-out .4s both}
 .lbs::after{content:counter(c)}
-@keyframes lbmove{from{transform:translateY(calc((var(--from) - var(--to))*5.2em))}to{transform:none}}
+@keyframes lbmove{from{transform:translateY(calc((var(--from) - var(--to))*var(--u)))}to{transform:none}}
 @keyframes lbfill{from{width:var(--w0)}to{width:var(--w1)}}
 @keyframes lbcount{from{--cnt:var(--p0)}to{--cnt:var(--p1)}}
 @keyframes pop{from{transform:scale(0);opacity:0}70%{transform:scale(1.2)}to{transform:scale(1);opacity:1}}
@@ -837,7 +842,7 @@ function vTV(){const isHost=G.mode==='host';const st=isHost?(S&&pub()):(P&&P.st)
   frame('tv','<div class="tv"><header class="tbar" id="tbar"></header><main id="tmain"></main><footer class="tfoot" id="tfoot"></footer></div>');
   if(!st){patch('tbar','<span class="lg">Pile-Poil</span>');patch('tmain','<div class="waitbox"><div class="spin"></div><p class="disp">En attente de l’écran de jeu…</p></div>');patch('tfoot','');return}
   const solo=st.settings.mode!=='teams';
-  const info=st.phase==='lobby'?'Salle d’attente':st.phase==='end'?'Fin de partie':solo?`Manche ${Math.min(st.turn+1,st.total)} / ${st.total}`:`Premier à ${st.settings.goal} points`;
+  const info=st.phase==='lobby'?'Salle d’attente':st.phase==='end'?'Fin de partie':solo?`Manche ${Math.min(st.turn+1,st.total)} / ${st.total}`:`${TEAMS.A.name} ${st.teams?st.teams.A:0} – ${st.teams?st.teams.B:0} ${TEAMS.B.name} · premier à ${st.settings.goal}`;
   patch('tbar',`<span class="lg">Pile-Poil</span><span class="ti">${esc(info)}</span><button class="tbtn" data-a="sound">${Sfx.on&&Sfx.ctx&&Sfx.ctx.state==='running'?'Son activé':'Activer le son'}</button><button class="tbtn" data-a="fs">Plein écran</button><span class="tc">Code<b>${esc(st.room)}</b></span>`);
   patch('tmain',st.phase==='lobby'?tvLobby(st,isHost):st.phase==='end'?tvEnd(st):st.phase==='scores'?tvScores(st):tvPlay(st),st.phase);
   patch('tfoot',isHost?hostBar(st):'')}
@@ -890,8 +895,7 @@ function tvPlay(st){const r=st.r;if(!r)return'';if(r.groups)return tvDuo(st);con
     else{darts=teamDart().map(d=>({...d,cls:'drop'}));const o=other(r.team);if(r.counter)side={s:r.counter,v:r.dart,c:TEAMS[o].color};
       below=`<p class="verdict">${res.p===4?'Pile-poil ! ':''}Équipe ${TEAMS[r.team].name} : <span class="pt p${res.p}">+${res.p}</span></p>${r.counter?`<p>Équipe ${TEAMS[o].name} avait parié « ${r.counter==='L'?'à gauche':'à droite'} » : ${res.ok?'<span class="pt">+1</span> bien vu !':res.p===4?'pas de point sur un 4.':'raté.'}</p>`:''}${st.final?'':''}`}
     if(st.final)below+=`<p class="verdict">${st.settings.mode==='teams'&&st.winner&&TEAMS[st.winner]?'Victoire de l’équipe '+TEAMS[st.winner].name+' !':'Dernière manche terminée !'}</p>`}
-  return`<div class="play"><section class="stage">${head}${board({card:r.card,target,darts,side,anim,span:9})}<div class="below">${below}</div></section>
-    <aside class="card">${scoreHTML(st)}<div class="minijoin"><div class="qr">${qrSVG(joinUrl(st.room))}</div><span>Pour rejoindre<b>${esc(st.room)}</b></span></div></aside></div>`}
+  return`<div class="play full"><section class="stage">${head}${board({card:r.card,target,darts,side,anim,span:9})}<div class="below">${below}</div></section></div>`}
 const nextLabel=st=>st.final?'Voir le classement final':st.settings.mode!=='teams'?'Voir le classement':'Manche suivante';
 const ordn=n=>n===1?'1<sup>er</sup>':n+'<sup>e</sup>';
 /* classement façon quiz : lignes avant / après la manche */
@@ -923,7 +927,7 @@ function tvDuo(st){const r=st.r,rev=st.phase==='reveal',byId=id=>st.players.find
     const gp=g.res?g.res.gp:0;
     return`<div class="card dcard"><p class="dhead"><b>Duo ${i+1}</b> · ${esc(duoLabel(st,g.ids))}</p>${board({card:g.card,target:rev?g.target:null,darts,anim:rev,span:14,mini:true})}<p class="dstat">${rev?`<span class="pt p${gp}">+${gp}</span> pour le duo`:`${s?esc(s.name)+' souffle · ':'Entraînement · '}${done?'fléchette lancée '+CHECK:'on vise…'}`}</p></div>`}).join('');
   const head=rev?'<p class="clue" style="font-size:2.2em">Résultats de la manche</p>':'<p class="who">Chaque duo a sa propre roue</p><p class="clue" style="font-size:2.2em">Soufflez votre indice à votre partenaire !</p>';
-  return`<div class="play"><section class="stage">${head}<div class="dgrid">${cards}</div>${st.final&&rev?'<p class="verdict">Dernière manche terminée !</p>':''}</section><aside class="card">${scoreHTML(st)}<div class="minijoin"><div class="qr">${qrSVG(joinUrl(st.room))}</div><span>Pour rejoindre<b>${esc(st.room)}</b></span></div></aside></div>`}
+  return`<div class="play full"><section class="stage">${head}<div class="dgrid">${cards}</div>${st.final&&rev?'<p class="verdict">Dernière manche terminée !</p>':''}</section></div>`}
 function tvEnd(st){return`<div class="endv">${endHTML(st,true)}</div>`}
 function endHTML(st,big){if(st.settings.mode==='teams'){const w=st.winner;return`<h2>${w&&TEAMS[w]?'Victoire de l’équipe '+TEAMS[w].name+' !':'Égalité !'}</h2><div class="tscore" style="width:min(100%,30em)">${['A','B'].map(t=>`<div class="tbox" style="--c:${TEAMS[t].color}"><span>Équipe ${TEAMS[t].name}</span><b>${st.teams[t]}</b></div>`).join('')}</div>`}
   const duo=st.settings.mode==='duo',ps=(duo?duoRows(st):[...st.players]).sort((a,b)=>b.score-a.score),top=ps.slice(0,3),order=[1,0,2].filter(i=>top[i]),h=[4.6,3.2,2.2];
