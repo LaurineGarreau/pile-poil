@@ -191,7 +191,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .pbar .me{margin-left:auto;display:inline-flex;align-items:center;gap:.4em;font-weight:900;overflow:hidden;white-space:nowrap}
 .pbar .me .dot{font-size:.75em}
 .pmain{flex:1;width:100%;max-width:560px;margin:0 auto;padding:1em 1em 1.6em;display:grid;gap:1em;align-content:start}
-.pfoot{position:sticky;bottom:0;background:var(--ink);color:#fff;padding:.55em 1em calc(.55em + env(safe-area-inset-bottom));display:flex;gap:.5em;align-items:center;overflow-x:auto}
+.pfoot{position:sticky;bottom:0;background:var(--ink);color:#fff;padding:.55em 1em calc(.55em + env(safe-area-inset-bottom));display:flex;gap:.5em;align-items:center;flex-wrap:wrap;justify-content:center}
 .pfoot:empty{display:none}
 .pfoot .lbl{color:var(--sun);font-weight:900;flex:none}
 .pfoot .btn{flex:none;border-color:#fff;box-shadow:none}
@@ -498,7 +498,7 @@ function pub(){const r=S.r,show=S.phase==='reveal'||S.phase==='end';
     r:r&&{n:r.n,sid:r.sid,team:r.team,card:r.card,clue:r.clue,rerolls:r.rerolls,dart:r.dart,locked:r.locked,counter:r.counter,thrown:Object.keys(r.guesses),groups:r.groups&&r.groups.map(g=>({ids:g.ids,sid:g.sid,card:g.card,rerolls:g.rerolls,target:show?g.target:null,res:show?g.res:null})),
       target:show?r.target:null,guesses:show?r.guesses:null,res:show?r.res:null}}}
 let flushT=0,lastPub='',prevPub=null;
-function changed(){S.ts=Date.now();if(!flushT)flushT=setTimeout(()=>{flushT=0;flush()},100);rerender()}
+function changed(){if(!S)return;S.ts=Date.now();if(!flushT)flushT=setTimeout(()=>{flushT=0;flush()},100);rerender()}
 function flush(force){if(!S||!HC)return;const o=pub(),j=JSON.stringify(o);if(force||j!==lastPub){if(HC.pub(HT.s,j,true))lastPub=j}
   sfxDiff(prevPub,o);prevPub=o;if(force)sendPrivate();store.set('pp-host',{S,b:G.bi,t:Date.now()})}
 function makeGroups(ids){const g=[];for(let i=0;i<ids.length;i+=2)g.push(ids.slice(i,i+2));if(g.length>1&&g[g.length-1].length===1)g[g.length-2].push(g.pop()[0]);return g}
@@ -537,7 +537,7 @@ function onUp(m){if(m&&m.t==='hello'){const n=Date.now();if(n-lastHello>800){las
     case 'lock':if(S.phase==='guess'&&!solo&&p.team===r.team&&p.id!==r.sid){const v=num(m.v);if(v!=null)r.dart=v;r.locked=true;
       if(S.players.some(x=>x.team===other(r.team)&&x.online))S.phase='counter';else reveal();ch=true}break;
     case 'counter':if(S.phase==='counter'&&p.team!==r.team&&(m.side==='L'||m.side==='R')){r.counter=m.side;reveal();ch=true}break;
-    case 'mj':if(p.mj){mj(m);ch=true}break;
+    case 'mj':if(p.mj){if(m.cmd==='close'){hostClose('Le maître du jeu a fermé la partie.');return}mj(m);ch=true}break;
   }
   if(ch)changed()}
 
@@ -636,7 +636,7 @@ async function hostCreate(resume){
   HC.sub(HT.u);HC.onadd=c=>{c.pub(HT.s,JSON.stringify(pub()),true)};HC.grow(BROKERS);sess.set('pp-role',{r:'host'});
   history.replaceState(null,'',location.pathname+(CUSTOM_BROKER?'?broker='+encodeURIComponent(CUSTOM_BROKER):''));
   G.mode='host';G.net=true;prevPub=pub();flush(true);render();wake()}
-function hostClose(){if(HC){HC.pub(HT.s,'',true);const c=HC;setTimeout(()=>c.close(),300)}HC=null;S=null;store.del('pp-host');sess.del('pp-role');G.mode='home';render()}
+function hostClose(why){if(why)setTimeout(()=>toast(why),50);if(HC&&S){HC.pub(HT.s,JSON.stringify({room:S.room,closed:true,players:[]}),false);HC.pub(HT.s,'',true);const c=HC;setTimeout(()=>c.close(),300)}HC=null;S=null;store.del('pp-host');sess.del('pp-role');G.mode='home';render()}
 setInterval(()=>{if(G.mode==='host'&&HC&&S){HC.pub(HT.h,String(Date.now()));sweep()}},3000);
 setInterval(()=>{if(G.mode==='host'&&HC&&HC.grow)HC.grow(BROKERS)},45000);
 
@@ -672,7 +672,8 @@ async function playerJoin(room,name,asScreen){
   G.mode=asScreen?'screen':'player';G.net=true;
   onPlayerMsg(T.s,found.st);if(!asScreen)sendJoin(true);render();wake()}
 function onPlayerMsg(tp,msg){if(!P)return;
-  if(tp===PT.s){if(!msg){G.hostLost=true;netBanner();return}let st;try{st=JSON.parse(msg)}catch{return}if(!st||st.room!==P.room||!Array.isArray(st.players))return;onState(st)}
+  if(tp===PT.s){if(!msg){G.hostLost=true;netBanner();return}let st;try{st=JSON.parse(msg)}catch{return}
+    if(st&&st.closed&&st.room===P.room){const sp=store.get('pp-player');if(sp){sp.room=null;store.set('pp-player',sp)}goHome();toast('Le maître du jeu a fermé la partie.');return}if(!st||st.room!==P.room||!Array.isArray(st.players))return;onState(st)}
   else if(tp===PT.h){P.lastHB=Date.now();if(G.hostLost){G.hostLost=false;netBanner()}}
   else if(tp===PT.p(P.key)){try{const pv=JSON.parse(msg);if(pv&&pv.room===P.room)P.priv=pv}catch{}rerender()}}
 function onState(st){const prev=P.st;P.st=st;P.lastHB=Date.now();if(G.hostLost){G.hostLost=false;netBanner()}
@@ -866,7 +867,7 @@ function vPlayer(){frame('ph','<div class="phone"><header class="pbar" id="pbar"
   patch('pbar',`<span class="lg">Pile-Poil</span>${me?`<span class="me">${dot(me)}<span>${esc(me.name)} · ${solo?plural(me.score,'pt'):'Équipe '+(TEAMS[me.team]||TEAMS.A).name}</span>${me.mj?CROWN:''}</span>`:''}`);
   if(!me){patch('pmain',`<section class="card center" style="display:grid;gap:.6em"><div class="spin"></div><p class="disp">On t’ajoute…</p><p class="muted">Partie ${esc(st.room)}</p></section>`);patch('pfoot','');return}
   patch('pmain',phoneMain(st,me),st.phase+(st.r?st.r.n:''));
-  patch('pfoot',me.mj&&!['lobby','end'].includes(st.phase)?`<span class="lbl">MJ</span>${mjButtons(st,true)}`:'')}
+  patch('pfoot',me.mj?`<span class="lbl">MJ</span>${['lobby','end'].includes(st.phase)?'':mjButtons(st,true)}${cbtn('mjclose','Fermer la partie','alt','Fermer pour tous ?')}`:'')}
 function phoneMain(st,me){const r=st.r,solo=st.settings.mode!=='teams',byId=id=>st.players.find(p=>p.id===id),mjp=st.players.find(p=>p.mj);
   if(st.phase==='lobby'){const tm=st.settings.mode==='teams';
     return`<section class="card hello" style="--c:${col(me.color)}"><p class="muted">Tu es dans la partie ${esc(st.room)}</p><h2>${esc(me.name)}</h2>
@@ -940,6 +941,7 @@ const ACT={
   start:()=>doMJ({cmd:'start'}),next:()=>doMJ({cmd:'next'}),reveal:()=>doMJ({cmd:'reveal'}),card:()=>doMJ({cmd:'card'}),lobby:()=>doMJ({cmd:'lobby'}),
   skip:()=>{if(confirmStep('skip'))doMJ({cmd:'skip'})},end:()=>{if(confirmStep('end'))doMJ({cmd:'end'})},
   close:()=>{if(confirmStep('close'))hostClose()},
+  mjclose:()=>{if(confirmStep('mjclose')){send({t:'mj',cmd:'close'})}},
   kick:b=>doMJ({cmd:'kick',pid:b.dataset.v}),crown:b=>doMJ({cmd:'crown',pid:b.dataset.v}),move:b=>doMJ({cmd:'move',pid:b.dataset.v}),shuffle:()=>doMJ({cmd:'shuffle'}),
   team:b=>send({t:'team',team:b.dataset.v}),reroll:()=>send({t:'reroll'}),said:()=>send({t:'clue'}),
   throw:()=>{P.thrown=true;send({t:'guess',v:P.v});render()},unthrow:()=>{P.thrown=false;send({t:'unguess'});render()},
