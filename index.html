@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pile-Poil</title>
-<meta name="description" content="Pile-Poil : jeu d’ambiance multijoueur. Un Souffleur voit en secret une cible sur une réglette entre deux extrêmes et donne un indice ; les autres plantent leur fléchette au bon endroit depuis leur téléphone. Une télé ou un ordinateur sert d’écran commun.">
+<meta name="description" content="Pile-Poil : jeu d’ambiance multijoueur. Un Souffleur voit en secret une cible sur une roue entre deux extrêmes et donne un indice ; les autres plantent leur fléchette au bon endroit depuis leur téléphone. Une télé ou un ordinateur sert d’écran commun.">
 <meta name="theme-color" content="#1d1630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,23 +70,27 @@ label.f{display:grid;gap:.35em;font-weight:900}
 @keyframes spin{to{transform:rotate(1turn)}}
 
 /* plateau */
-.board{--h:80px;position:relative;padding-top:calc(var(--h)*.45 + 1.8em + var(--lvs,1)*1.75em)}
-.tv .board{--h:8.5em}
-.track{position:relative;height:var(--h);background:#fff;border:var(--bd);border-radius:14px;box-shadow:var(--sh)}
-.track.drag{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
-.zones{position:absolute;inset:0;border-radius:11px;overflow:hidden}
-.ticks{position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 10%) 0 0/100% 20% no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 10%) 0 100%/100% 20% no-repeat}
-.z{position:absolute;top:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:.2em;font-family:"Bowlby One",sans-serif;font-size:1.05rem}
-.tv .z{font-size:1.5em}
-.z2{background:var(--z2)}.z3{background:var(--z3)}.z4{background:var(--z4);color:#fff}
-.zones.anim .z{animation:zin .7s cubic-bezier(.2,1.5,.4,1) both;transform-origin:50% 100%}
-.zones.anim .z3{animation-delay:.1s}.zones.anim .z2{animation-delay:.2s}
-@keyframes zin{from{transform:scaleY(0)}}
-.sidepick{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 38%,transparent) 0 9px,transparent 9px 18px)}
-.dart{position:absolute;bottom:50%;left:50%;width:0;height:calc(var(--h)*.95);z-index:2;transition:left .25s ease-out;pointer-events:none}
-.track.drag .dart.me{transition:none}
-.dart svg{position:absolute;bottom:0;left:0;height:100%;width:calc(var(--h)*.285);transform:translateX(-50%);filter:drop-shadow(2px 2px 0 rgba(29,22,48,.2))}
-.tag{position:absolute;left:0;bottom:calc(100% + .2em + var(--lv,0)*1.75em);transform:translateX(-50%);background:var(--c);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:.05em .6em;font-weight:900;font-size:.85rem;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+@property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
+.board{position:relative;padding:calc(10% + 1.7em + (var(--lvs,1) - 1)*1.6em) 7% 0}
+.tv .board{width:min(100%,calc((100dvh - 23em)*1.5),70em);margin-inline:auto}
+.phone .board.nod{padding:.8em 4% 0}
+.wheel{position:relative;width:100%;aspect-ratio:2/1}
+.wheel.drag{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(5px 5px 0 var(--ink))}
+.wbg{fill:#fff}
+.wrim{fill:none;stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.wtk{stroke:var(--ink);stroke-width:1.6px;vector-effect:non-scaling-stroke;opacity:.45}
+.whub{fill:var(--ink)}
+.wz2 path{fill:var(--z2)}.wz3 path{fill:var(--z3)}.wz4 path{fill:var(--z4)}
+.wz text{font-family:"Bowlby One",sans-serif;font-size:9px;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.wz4 text{fill:#fff}
+.wzs.anim .wz{animation:zin .7s cubic-bezier(.2,1.5,.4,1) both;transform-origin:0 0}
+.wzs.anim .wz3{animation-delay:.1s}.wzs.anim .wz2{animation-delay:.2s}
+@keyframes zin{from{transform:scale(0)}}
+.dart{position:absolute;left:50%;bottom:0;width:0;height:100%;z-index:2;transform-origin:50% 100%;transform:rotate(calc(var(--a) - 90deg));transition:--a .25s ease-out;pointer-events:none}
+.wheel.drag .dart.me{transition:none}
+.dart svg{position:absolute;top:-22%;left:0;height:42%;width:auto;aspect-ratio:30/100;transform:translateX(-50%);filter:drop-shadow(2px 2px 0 rgba(29,22,48,.2))}
+.tag{position:absolute;left:0;bottom:calc(122% + .3em + var(--lv,0)*1.6em);transform:translate(-50%,50%) rotate(calc(90deg - var(--a)));background:var(--c);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:.05em .6em;font-weight:900;font-size:.85rem;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .tv .tag{font-size:.95em}
 .dart.drop svg{animation:drop .45s cubic-bezier(.5,0,.8,.3) both;animation-delay:calc(var(--i,0)*.14s + .2s)}
 .dart.drop .tag{animation:fade .3s both;animation-delay:calc(var(--i,0)*.14s + .6s)}
@@ -189,7 +193,6 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .nb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .lr{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
 .lr .btn{min-height:88px;font-size:1.2rem;border-radius:18px;flex-direction:column;gap:.25em}
-.phone .board.nod{padding-top:.4em}
 .bigpts{font-family:"Bowlby One",sans-serif;font-size:4.2rem;line-height:1;text-align:center}
 .hello h2{font-size:2.3rem;color:var(--c);overflow-wrap:anywhere}
 
@@ -647,8 +650,8 @@ function patch(id,html,key=''){const el=document.getElementById(id);if(!el||el._
   if(a&&el.contains(a)&&a.id&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text'))){if(el._k===key)return;f={id:a.id,s:a.selectionStart,e:a.selectionEnd}}
   el.innerHTML=html;el._h=html;el._k=key;
   if(f){const n=document.getElementById(f.id);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(f.s,f.e)}catch{}}}}
-function placeDarts(){for(const el of app.querySelectorAll('.dart[data-d]')){const v=G.dpos[el.dataset.d];if(v==null)continue;const s=v+'%';
-  if(!el.style.left){el.style.transition='none';el.style.left=s;void el.offsetWidth;el.style.transition=''}else if(el.style.left!==s)el.style.left=s}}
+function placeDarts(){for(const el of app.querySelectorAll('.dart[data-d]')){const v=G.dpos[el.dataset.d];if(v==null)continue;const s=(v*1.8).toFixed(1)+'deg',cur=el.style.getPropertyValue('--a');
+  if(!cur){el.style.transition='none';el.style.setProperty('--a',s);void el.offsetWidth;el.style.transition=''}else if(cur!==s)el.style.setProperty('--a',s)}}
 function netBanner(){const n=$('#net');let m='';
   if(['host','player','screen'].includes(G.mode)){if(!G.net)m='Connexion perdue… reconnexion en cours';else if(G.mode!=='host'&&G.hostLost)m='L’écran de jeu ne répond plus… on attend qu’il revienne'}
   n.textContent=m;n.classList.toggle('on',!!m)}
@@ -662,13 +665,18 @@ const DART='<svg viewBox="0 0 30 100" aria-hidden="true"><path d="M15 2L28 25 15
 const initial=n=>esc((String(n||'?').trim().charAt(0)||'?').toUpperCase());
 const dot=p=>`<span class="dot" style="--c:${col(p.color)}">${initial(p.name)}</span>`;
 const chip=(p,extra='',cls='')=>`<span class="chip${p.online===false?' off':''}${cls?' '+cls:''}">${dot(p)}<span class="nm">${esc(p.name)}</span>${p.mj?CROWN:''}${extra}</span>`;
-function zones(t){return[[2,-2.5],[3,-1.5],[4,-.5],[3,.5],[2,1.5]].map(([p,k])=>{const a=clamp(t+k*W,0,100),b=clamp(t+(k+1)*W,0,100);return b>a?`<div class="z z${p}" style="left:${a}%;width:${b-a}%">${b-a>2.5?p:''}</div>`:''}).join('')}
+function zones(t){return[[2,-2.5],[3,-1.5],[4,-.5],[3,.5],[2,1.5]].map(([p,k])=>{const a=clamp(t+k*W,0,100),b=clamp(t+(k+1)*W,0,100);return b>a?`<g class="wz wz${p}"><path d="${wedge(a,b)}"/>${b-a>2.5?`<text transform="translate(${wpt((a+b)/2,84)})">${p}</text>`:''}</g>`:''}).join('')}
 function dartEl(d){G.dpos[d.k]=d.v;return`<div class="dart${d.cls?' '+d.cls:''}" data-d="${esc(d.k)}" style="--c:${col(d.c)};--lv:${d.lv||0};--i:${d.i||0}">${d.t?`<span class="tag">${esc(d.t)}</span>`:''}${DART}</div>`}
 function levels(ds,span){const s=[...ds].sort((a,b)=>a.v-b.v),ends=[];for(const d of s){let lv=0;while(ends[lv]!=null&&d.v-ends[lv]<span)lv++;ends[lv]=d.v;d.lv=lv}return ends.length||1}
-function board(o){const[l,r]=o.card||['…','…'];const ds=o.darts||[];const lvs=ds.length>1?levels(ds,o.span||10):1;
-  const side=o.side?`<div class="sidepick" style="${o.side.s==='L'?`left:0;width:${o.side.v}%`:`left:${o.side.v}%;right:0`};--c:${col(o.side.c)}"></div>`:'';
-  return`<div class="board${ds.length?'':' nod'}" style="--lvs:${lvs}"><div class="track${o.drag?' drag':''}"${o.id?` id="${o.id}"`:''}>
-    <div class="zones${o.anim?' anim':''}">${side}${o.target!=null?zones(o.target):''}</div><div class="ticks"></div>${ds.map(dartEl).join('')}</div>
+const wpt=(u,r)=>{const f=Math.PI*(1-u/100);return(r*Math.cos(f)).toFixed(2)+' '+(-r*Math.sin(f)).toFixed(2)};
+const wedge=(a,b)=>`M0 0L${wpt(a,100)}A100 100 0 0 1 ${wpt(b,100)}Z`;
+const HALF='M-100 0A100 100 0 0 1 100 0Z';
+let TICKS='';for(let u=0;u<=100;u+=5)TICKS+=`<path class="wtk" d="M${wpt(u,u%10?94:89)}L${wpt(u,100)}"/>`;
+let hid=0;
+function board(o){const[l,r]=o.card||['…','…'];const ds=o.darts||[];const lvs=ds.length>1?levels(ds,o.span||10):1;let side='';
+  if(o.side){const id='h'+(hid++%1000),c=col(o.side.c);side=`<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="${c}" opacity=".4"/></pattern><path d="${o.side.s==='L'?wedge(0,o.side.v):wedge(o.side.v,100)}" fill="url(#${id})"/>`}
+  return`<div class="board${ds.length?'':' nod'}" style="--lvs:${lvs}"><div class="wheel${o.drag?' drag':''}"${o.id?` id="${o.id}"`:''}>
+    <svg class="wsvg" viewBox="-100 -100 200 100" aria-hidden="true"><path class="wbg" d="${HALF}"/><g class="wzs${o.anim?' anim':''}">${side}${o.target!=null?zones(o.target):''}</g>${TICKS}<path class="wrim" d="${HALF}"/><path class="whub" d="M-10 0A10 10 0 0 1 10 0Z"/></svg>${ds.map(dartEl).join('')}</div>
     <div class="ends"><div class="end l">${AL}<span>${esc(l)}</span></div><div class="end r"><span>${esc(r)}</span>${AR}</div></div></div>`}
 const qrCache={};
 function qrSVG(text){if(qrCache[text])return qrCache[text];try{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
@@ -685,7 +693,7 @@ function vHome(){const sp=store.get('pp-player'),sh=store.get('pp-host');
   <section class="hero">
     <div>
       <h1 class="logo">Pile-Poil</h1>
-      <p class="pitch">Un indice, une réglette, et toute la bande qui se dispute pour planter sa fléchette au bon endroit.</p>
+      <p class="pitch">Un indice, une roue, et toute la bande qui se dispute pour planter sa fléchette au bon endroit.</p>
       <div class="cta"><button class="btn hot big" data-a="create">Créer une partie</button><button class="btn alt big" data-a="join">Rejoindre</button></div>
       <div class="resume">${hres?`<button class="link" data-a="resume">Reprendre la partie ${esc(sh.S.room)} sur cet écran</button>`:''}${pres?`<button class="link" data-a="rejoin">Revenir dans la partie ${esc(sp.room)} (${esc(sp.name)})</button>`:''}</div>
     </div>
@@ -699,7 +707,7 @@ function vHome(){const sp=store.get('pp-player'),sh=store.get('pp-host');
     <ol class="steps">
       <li class="card"><b>1. L’écran</b><p>Le maître du jeu crée la partie sur la télé ou l’ordinateur. Un QR code et un code de 4 lettres s’affichent.</p></li>
       <li class="card"><b>2. Les téléphones</b><p>Chacun scanne le QR code et choisit un pseudo. Le premier arrivé reçoit la couronne : il règle et lance la partie depuis son téléphone (l’écran a aussi tous les boutons).</p></li>
-      <li class="card"><b>3. On vise</b><p>À chaque manche, le Souffleur voit en secret la cible sur la réglette et donne un indice. Les autres plantent leur fléchette là où l’indice les amène.</p></li>
+      <li class="card"><b>3. On vise</b><p>À chaque manche, le Souffleur voit en secret la cible sur la roue et donne un indice. Les autres plantent leur fléchette là où l’indice les amène.</p></li>
     </ol>
     <div class="ptsrow card">
       <div class="ptsbar" aria-hidden="true"><span class="pad"></span><span class="z2">2</span><span class="z3">3</span><span class="z4">4</span><span class="z3">3</span><span class="z2">2</span><span class="pad"></span></div>
@@ -819,7 +827,7 @@ function phoneMain(st,me){const r=st.r,solo=st.settings.mode==='solo',byId=id=>s
   if(st.phase==='guess'){
     if(solo){if(iAmS)return`<section class="banner"><h2 style="font-size:1.4rem">Les autres visent…</h2><p><b>${r.thrown.length} / ${st.players.length-1}</b> fléchettes lancées. Pas un mot !</p></section>${pv?board({card:pv.card,target:pv.target}):board({card:r.card})}`;
       if(P.thrown)return`${clueBox}${board({card:r.card,darts:[{k:'me',v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">${r.thrown.length} / ${st.players.length-1} ont lancé.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
-      return`${clueBox}${board({card:r.card,drag:true,id:'trk',darts:[{k:'me',v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la réglette.</p>
+      return`${clueBox}${board({card:r.card,drag:true,id:'trk',darts:[{k:'me',v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p>
         <div class="nudge"><button class="nb" data-a="nudge" data-v="-1" aria-label="Un peu à gauche">‹</button><button class="btn hot big" data-a="throw">Je lance !</button><button class="nb" data-a="nudge" data-v="1" aria-label="Un peu à droite">›</button></div>`}
     const dv=myTeam&&!iAmS&&live?P.v:r.dart;
     if(iAmS)return`<section class="banner"><h2 style="font-size:1.4rem">Ton équipe vise…</h2><p>Pas un mot, pas une grimace !</p></section>${board({card:pv?pv.card:r.card,target:pv?pv.target:null,darts:[{k:'team',v:r.dart,c:TEAMS[r.team].color,t:'Équipe'}]})}`;
@@ -877,8 +885,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 let drag=null;
 function setMyV(v){const st=P&&P.st;if(!st||!st.r)return;v=num(v);if(v==null)return;const solo=st.settings.mode==='solo';if(solo&&P.thrown)return;
   P.v=v;P.lastLocal=Date.now();G.dpos.me=v;placeDarts();if(!solo)sendDart()}
-function moveTo(e){const t=document.getElementById('trk');if(!t)return;const rc=t.getBoundingClientRect();if(!rc.width)return;setMyV((e.clientX-rc.left)/rc.width*100)}
-app.addEventListener('pointerdown',e=>{const t=e.target.closest('.track.drag');if(!t)return;e.preventDefault();drag=true;try{t.setPointerCapture(e.pointerId)}catch{}moveTo(e)});
+function moveTo(e){const t=document.getElementById('trk');if(!t)return;const rc=t.getBoundingClientRect();if(!rc.width)return;const cx=rc.left+rc.width/2;let a=Math.atan2(rc.bottom-e.clientY,e.clientX-cx);if(a<0)a=e.clientX<cx?Math.PI:0;setMyV((1-a/Math.PI)*100)}
+app.addEventListener('pointerdown',e=>{const t=e.target.closest('.wheel.drag');if(!t)return;e.preventDefault();drag=true;try{t.setPointerCapture(e.pointerId)}catch{}moveTo(e)});
 addEventListener('pointermove',e=>{if(drag)moveTo(e)});
 addEventListener('pointerup',e=>{if(drag){moveTo(e);drag=false}});
 addEventListener('pointercancel',()=>{drag=false});
