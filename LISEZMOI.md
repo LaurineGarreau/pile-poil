@@ -53,3 +53,7 @@ Le jeu ouvert directement depuis le fichier (double-clic) fonctionne sur l'ordin
 ## Photos
 
 Avant de rejoindre (ou depuis la salle d'attente), chacun peut prendre un selfie avec son téléphone. La photo est réduite à une petite vignette et s'affiche à la place de l'initiale, et sur la fléchette du joueur quand il vise. Elle reste enregistrée sur le téléphone pour les parties suivantes ; « Retirer la photo » l'efface.
+
+## Classement
+
+En Solo et en Duo, après les résultats de chaque manche, le maître du jeu affiche le classement : sur l'écran, le top 5 se réorganise en direct (places gagnées, points de la manche, « X passe en tête ! »), et chaque téléphone affiche sa place et l'écart avec le joueur juste devant. À la fin, le podium se dévoile dans l'ordre : 3ᵉ, 2ᵉ, puis le gagnant.
