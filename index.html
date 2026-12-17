@@ -236,7 +236,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return 
 const sess={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{sessionStorage.removeItem(k)}catch{}}};
 const Q=new URLSearchParams(location.search);
 const CUSTOM_BROKER=Q.get('broker');
-const BROKERS=CUSTOM_BROKER?[CUSTOM_BROKER]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS=CUSTOM_BROKER?CUSTOM_BROKER.split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const NS='pilepoil/v1/';
 const topics=room=>({s:NS+room+'/s',u:NS+room+'/u',h:NS+room+'/h',p:k=>NS+room+'/p/'+k});
 const CODE_AL='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -449,6 +449,19 @@ class MQ{
   _send(u){try{if(this.ws&&this.ws.readyState===1)this.ws.send(u)}catch{}}
 }
 
+/* L'hôte publie sur tous les relais joignables : un téléphone qui n'en atteint qu'un trouve quand même la partie. */
+class Multi{
+  constructor(first,mk){this.cs=[];this.mk=mk;this.subs=new Set();this.onmsg=()=>{};this.onstatus=()=>{};this.onadd=()=>{};this.closed=false;this.add(first)}
+  get up(){return this.cs.some(c=>c.up)}
+  add(c){if(this.closed){c.close();return}this.cs.push(c);c.onmsg=(t,m,r)=>this.onmsg(t,m,r);c.onstatus=()=>this.onstatus(this.up);for(const t of this.subs)c.sub(t)}
+  grow(urls){if(this.closed)return;const have=new Set(this.cs.map(c=>c.url));for(const u of urls)if(!have.has(u)&&!this.pending?.has(u)){(this.pending||(this.pending=new Set)).add(u);const c=this.mk(u);c.open(9000).then(ok=>{this.pending.delete(u);if(ok&&!this.closed){this.add(c);this.onadd(c)}})}}
+  sub(t){this.subs.add(t);this.cs.forEach(c=>c.sub(t))}
+  unsub(t){this.subs.delete(t);this.cs.forEach(c=>c.unsub(t))}
+  pub(t,str,retain){let ok=false;for(const c of this.cs)ok=c.pub(t,str,retain)||ok;return ok}
+  kick(){this.cs.forEach(c=>c.kick())}
+  close(){this.closed=true;this.cs.forEach(c=>c.close())}
+}
+
 /* ============ état de l'appli ============ */
 const G={mode:'home',inputs:{},err:'',net:true,hostLost:false,confirm:null,dpos:{},customOpen:false,bi:0};
 let S=null,HC=null,HT=null; // hôte
@@ -499,7 +512,9 @@ function smaller(){const a=S.players.filter(p=>p.team==='A').length,b=S.players.
 function buildDeck(){const c=parseCustom(S.settings.custom),b=(S.settings.base||!c.length)?BASE:[];const cs=shuffle(c.map(x=>[...x])),bs=shuffle(b.map(x=>[...x])),out=[];while(cs.length||bs.length){if(cs.length)out.push(cs.pop());if(bs.length)out.push(bs.pop())}S.deck=out;S.dp=0}
 function draw(){if(!S.deck.length||S.dp>=S.deck.length)buildDeck();return S.deck[S.dp++]}
 
-function onUp(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length>40)return;const now=Date.now();let p=findP(m.id);
+let lastHello=0;
+function onUp(m){if(m&&m.t==='hello'){const n=Date.now();if(n-lastHello>800){lastHello=n;flush(true)}return}
+  if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length>40)return;const now=Date.now();let p=findP(m.id);
   if(m.t==='join'){if(S.kicked.includes(m.id))return;const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,18)||'Joueur';const key=String(m.key||'').replace(/[^a-z0-9]/g,'').slice(0,40);
     if(p){p.name=uniqName(name,p.id);p.key=key;p.online=true;p.seen=now;changed();if(S.r)sendPrivate();return}
     if(S.players.length>=100)return;
@@ -609,20 +624,21 @@ async function hostCreate(resume){
     const T=topics(room);const idx=[...BROKERS.keys()];
     if(st&&saved.b!=null&&saved.b<BROKERS.length)idx.sort((a,b)=>(a===saved.b?-1:b===saved.b?1:a-b));
     let c=null,bi=-1;
-    for(const i of idx){G.waitMsg='Connexion au serveur de jeu ('+(i+1)+'/'+BROKERS.length+')…';render();const m=new MQ(BROKERS[i],{keepalive:20,will:{topic:T.s,payload:'',retain:true}});if(await m.open()){c=m;bi=i;break}}
+    for(const i of idx){G.waitMsg='Connexion au serveur de jeu ('+(i+1)+'/'+BROKERS.length+')…';render();const m=new MQ(BROKERS[i],{keepalive:60,will:{topic:T.s,payload:'',retain:true}});if(await m.open()){c=m;bi=i;break}}
     if(!c){G.mode='home';render();toast('Impossible de joindre le serveur de jeu. Vérifie la connexion internet.');return}
     if(!st){const busy=await new Promise(res=>{const t=setTimeout(()=>res(false),900);c.onmsg=(tp,msg)=>{if(tp===T.s&&msg){clearTimeout(t);res(true)}};c.sub(T.s)});
       c.unsub(T.s);c.onmsg=()=>{};if(busy){c.close();continue}st=freshState(room)}
-    S=st;HC=c;HT=T;G.bi=bi}
+    S=st;HT=T;G.bi=bi;HC=new Multi(c,u=>new MQ(u,{keepalive:60,will:{topic:T.s,payload:'',retain:true}}))}
   if(!HC){G.mode='home';render();toast('Impossible de créer la partie, réessaie.');return}
   const now=Date.now();S.players.forEach(p=>p.seen=now);
   HC.onmsg=(tp,msg)=>{if(tp!==HT.u)return;let m;try{m=JSON.parse(msg)}catch{return}onUp(m)};
   HC.onstatus=up=>{G.net=up;if(up)flush(true);netBanner()};
-  HC.sub(HT.u);sess.set('pp-role',{r:'host'});
+  HC.sub(HT.u);HC.onadd=c=>{c.pub(HT.s,JSON.stringify(pub()),true)};HC.grow(BROKERS);sess.set('pp-role',{r:'host'});
   history.replaceState(null,'',location.pathname+(CUSTOM_BROKER?'?broker='+encodeURIComponent(CUSTOM_BROKER):''));
   G.mode='host';G.net=true;prevPub=pub();flush(true);render();wake()}
 function hostClose(){if(HC){HC.pub(HT.s,'',true);const c=HC;setTimeout(()=>c.close(),300)}HC=null;S=null;store.del('pp-host');sess.del('pp-role');G.mode='home';render()}
 setInterval(()=>{if(G.mode==='host'&&HC&&S){HC.pub(HT.h,String(Date.now()));sweep()}},3000);
+setInterval(()=>{if(G.mode==='host'&&HC&&HC.grow)HC.grow(BROKERS)},45000);
 
 /* ============ JOUEUR / ÉCRAN SECONDAIRE ============ */
 async function playerJoin(room,name,asScreen){
@@ -637,13 +653,17 @@ async function playerJoin(room,name,asScreen){
   G.mode='wait';G.waitMsg='Recherche de la partie '+room+'…';G.err='';render();
   const T=topics(room);PT=T;const pref=+Q.get('b');let idx=[...BROKERS.keys()];
   if(Number.isInteger(pref)&&pref>0&&pref<BROKERS.length)idx=[pref,...idx.filter(i=>i!==pref)];
-  let found=null;
-  for(const i of idx){const c=new MQ(BROKERS[i],{keepalive:20,will:asScreen?null:{topic:T.u,payload:JSON.stringify({t:'bye',id})}});
-    if(!(await c.open(6000)))continue;
-    const st=await new Promise(res=>{const t=setTimeout(()=>res(null),3000);c.onmsg=(tp,msg)=>{if(tp===T.s&&msg){clearTimeout(t);res(msg)}};c.sub(T.s)});
-    if(st){found={c,st,i};break}c.close()}
+  const found=await new Promise(done=>{let left=idx.length,over=false;const all=[];
+    const fin=f=>{if(over)return;over=true;clearTimeout(cap);for(const c of all)if(!f||c!==f.c)c.close();done(f)};
+    const cap=setTimeout(()=>fin(null),16000);
+    idx.forEach((i,k)=>setTimeout(async()=>{if(over){if(--left===0);return}
+      const c=new MQ(BROKERS[i],{keepalive:60,will:asScreen?null:{topic:T.u,payload:JSON.stringify({t:'bye',id})}});all.push(c);
+      const st=(await c.open(8000))&&!over?await new Promise(res=>{let t=setTimeout(()=>res(null),4500),asked=0;
+        c.onmsg=(tp,msg)=>{if(tp===T.s&&msg){clearTimeout(t);res(msg)}else if(tp===T.h&&asked<3){asked++;clearTimeout(t);t=setTimeout(()=>res(null),4500);c.pub(T.u,JSON.stringify({t:'hello'}))}};
+        c.sub(T.s);c.sub(T.h)}):null;
+      if(st&&!over){c.unsub(T.h);fin({c,st,i})}else if(--left===0)fin(null)},k?250*k:0))});
   if(!P||P.room!==room)return;
-  if(!found){P=null;G.mode='join';G.inputs.jcode=room;G.err='Partie '+room+' introuvable. Vérifie le code et que l’écran de jeu est bien ouvert.';render();return}
+  if(!found){P=null;G.mode='join';G.inputs.jcode=room;G.err='Partie '+room+' introuvable. Vérifie le code, que l’écran de jeu est bien ouvert (onglet au premier plan) et réessaie.';render();return}
   PC=found.c;G.bi=found.i;PC.onmsg=onPlayerMsg;PC.onstatus=up=>{G.net=up;if(up&&!P.screen)sendJoin(true);netBanner()};
   PC.sub(T.h);if(!asScreen)PC.sub(T.p(key));
   sess.set('pp-role',{r:asScreen?'screen':'player',room});
