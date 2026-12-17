@@ -103,7 +103,8 @@ label.f{display:grid;gap:.35em;font-weight:900}
 .dot.ph{padding:0;overflow:hidden;background:var(--c)}
 .dot.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .facepick{display:flex;align-items:center;gap:.8em}
-.facepick .big{width:4.2em;height:4.2em;border-radius:50%;border:3px solid var(--ink);background:#fff6d6 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:1.6em}
+.facepick .big{width:3.4em;height:3.4em;border-radius:50%;border:2.5px solid var(--ink);background:#fff6d6 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:1em}
+.facepick .big span{font-size:1.5em}
 .facepick input{position:absolute;width:1px;height:1px;opacity:0}
 .dart.drop svg{animation:drop .45s cubic-bezier(.5,0,.8,.3) both;animation-delay:calc(var(--i,0)*.14s + .2s)}
 .dart.drop .tag{animation:fade .3s both;animation-delay:calc(var(--i,0)*.14s + .6s)}
@@ -194,7 +195,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 .lbme{text-align:center;display:grid;gap:.7em;justify-items:center;animation:pop .5s both}
 .lbhero{display:flex;align-items:center;justify-content:center;gap:.6em}
 .lbnum{white-space:nowrap}
-.lbhero .dot{width:2.5em;height:2.5em;font-size:2.2em;border-width:3px;box-shadow:4px 4px 0 var(--ink)}
+.lbhero .dot{width:2.3em;height:2.3em;font-size:1.5em;border-width:3px;box-shadow:4px 4px 0 var(--ink)}
 .lbpos{display:grid;justify-items:start;font-family:"Bowlby One",sans-serif;font-size:4.6em;line-height:.95;text-shadow:4px 4px 0 var(--c)}
 .lbpos .small{font-family:inherit;font-size:.22em;text-shadow:none;color:var(--ink)}
 .lbpos sup{font-size:.4em}
@@ -829,7 +830,7 @@ function vJoin(){frame('join',`<main class="formwrap"><form class="card form" id
     <button class="btn hot wide big" type="submit">C’est parti</button>
     <div class="row2"><button type="button" class="link" data-a="home">Retour</button><button type="button" class="link" data-a="asscreen">Afficher sur une 2ᵉ télé</button></div>
   </form></main>`);patch('jerr',esc(G.err||''));patch('jface',facePick((store.get('pp-player')||{}).face))}
-function facePick(f){return`<div class="facepick"><span class="big" style="${f?`background-image:url(${f})`:''}">${f?'':'🙂'}</span><div style="display:grid;gap:.4em"><label class="btn alt sm" style="cursor:pointer">${f?'Reprendre ma photo':'Prendre une photo de moi'}<input type="file" class="faceinput" accept="image/*" capture="user"></label>${f?'<button type="button" class="link" data-a="noface">Retirer la photo</button>':'<span class="small muted">Ta tête apparaîtra sur ta fléchette.</span>'}</div></div>`}
+function facePick(f){return`<div class="facepick"><span class="big" style="${f?`background-image:url(${f})`:''}">${f?'':'<span>🙂</span>'}</span><div style="display:grid;gap:.4em"><label class="btn alt sm" style="cursor:pointer">${f?'Reprendre ma photo':'Prendre une photo de moi'}<input type="file" class="faceinput" accept="image/*" capture="user"></label>${f?'<button type="button" class="link" data-a="noface">Retirer la photo</button>':'<span class="small muted">Ta tête apparaîtra sur ta fléchette.</span>'}</div></div>`}
 function vWait(){frame('wait','<main class="waitbox"><div class="spin"></div><p class="disp" id="wmsg" style="font-size:1.6rem"></p><button class="link" data-a="home">Annuler</button></main>');patch('wmsg',esc(G.waitMsg||'Connexion…'))}
 
 /* ---- écran TV (hôte ou écran secondaire) ---- */
