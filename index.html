@@ -72,7 +72,7 @@ label.f{display:grid;gap:.35em;font-weight:900}
 /* plateau */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .board{position:relative;padding:calc(10% + 1.7em + (var(--lvs,1) - 1)*1.6em) 7% 0}
-.tv .board:not(.dboard){--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*1.6em) 0 0}
+.tv .board:not(.dboard){--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*2.6em) 0 0}
 .tv .board:not(.dboard) .wheel{grid-column:2;grid-row:1}
 .tv .board:not(.dboard) .ends{display:contents}
 .tv .board:not(.dboard) .end.l{grid-column:1;grid-row:1;justify-self:end;max-width:100%}
@@ -96,7 +96,15 @@ label.f{display:grid;gap:.35em;font-weight:900}
 .wheel.drag .dart.me{transition:none}
 .dart svg{position:absolute;top:-22%;left:0;height:42%;width:auto;aspect-ratio:30/100;transform:translateX(-50%);filter:drop-shadow(2px 2px 0 rgba(29,22,48,.2))}
 .tag{position:absolute;left:0;bottom:calc(122% + .3em + var(--lv,0)*1.6em);transform:translate(-50%,50%) rotate(calc(90deg - var(--a)));background:var(--c);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:.05em .6em;font-weight:900;font-size:.85rem;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
-.tv .tag{font-size:.95em}
+.tv .tag{font-size:.95em;bottom:calc(122% + .3em + var(--lv,0)*2.6em)}
+.tag.wf{display:flex;align-items:center;gap:.3em;padding:.12em .6em .12em .12em;overflow:visible}
+.tag.wf img{width:2.1em;height:2.1em;border-radius:50%;border:2px solid #fff;object-fit:cover;flex:none;margin:-.45em 0 -.45em -.25em;box-shadow:0 0 0 2px var(--ink)}
+.tv .tag.wf img{width:2.7em;height:2.7em;margin:-.75em 0 -.75em -.35em}
+.dot.ph{padding:0;overflow:hidden;background:var(--c)}
+.dot.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.facepick{display:flex;align-items:center;gap:.8em}
+.facepick .big{width:4.2em;height:4.2em;border-radius:50%;border:3px solid var(--ink);background:#fff6d6 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:1.6em}
+.facepick input{position:absolute;width:1px;height:1px;opacity:0}
 .dart.drop svg{animation:drop .45s cubic-bezier(.5,0,.8,.3) both;animation-delay:calc(var(--i,0)*.14s + .2s)}
 .dart.drop .tag{animation:fade .3s both;animation-delay:calc(var(--i,0)*.14s + .6s)}
 @keyframes drop{from{transform:translate(-50%,-160%) scale(1.3);opacity:0}60%{opacity:1}}
@@ -238,7 +246,12 @@ const Q=new URLSearchParams(location.search);
 const CUSTOM_BROKER=Q.get('broker');
 const BROKERS=CUSTOM_BROKER?CUSTOM_BROKER.split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const NS='pilepoil/v1/';
-const topics=room=>({s:NS+room+'/s',u:NS+room+'/u',h:NS+room+'/h',p:k=>NS+room+'/p/'+k});
+const topics=room=>({s:NS+room+'/s',u:NS+room+'/u',h:NS+room+'/h',p:k=>NS+room+'/p/'+k,a:id=>NS+room+'/a/'+id});
+const FACE_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/,okFace=x=>typeof x==='string'&&x.length<24000&&FACE_RE.test(x);
+const fhash=x=>{if(!x)return'';let h=0;for(let i=0;i<x.length;i+=5)h=(h*31+x.charCodeAt(i))|0;return(h>>>0).toString(36)+x.length};
+const faceOf=id=>((G.mode==='host'&&S)?(S.faces||{}):G.faces)[id];
+async function makeFace(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=120;
+  const x=c.getContext('2d');x.drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,120,120);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>16000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}return d}finally{URL.revokeObjectURL(url)}}
 const CODE_AL='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const W=6; // largeur d'une bande de points (sur 100)
 const pts=(v,t)=>{const d=Math.abs(v-t);return d<=W/2?4:d<=W*1.5?3:d<=W*2.5?2:0};
@@ -463,7 +476,7 @@ class Multi{
 }
 
 /* ============ état de l'appli ============ */
-const G={mode:'home',inputs:{},err:'',net:true,hostLost:false,confirm:null,dpos:{},customOpen:false,bi:0};
+const G={faces:{},mode:'home',inputs:{},err:'',net:true,hostLost:false,confirm:null,dpos:{},customOpen:false,bi:0};
 let S=null,HC=null,HT=null; // hôte
 let P=null,PC=null,PT=null; // joueur / écran secondaire
 const app=$('#app');
@@ -492,7 +505,7 @@ function freshState(room){return{v:1,room,ts:Date.now(),phase:'lobby',settings:{
 function pub(){const r=S.r,show=S.phase==='reveal'||S.phase==='end';
   return{v:1,room:S.room,ts:S.ts,phase:S.phase,final:!!S.final,winner:S.winner,
     settings:{mode:S.settings.mode,laps:S.settings.laps,goal:S.settings.goal,base:S.settings.base,nCustom:parseCustom(S.settings.custom).length,custom:S.phase==='lobby'?S.settings.custom:''},
-    players:S.players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,mj:p.mj,score:p.score,online:p.online})),
+    players:S.players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,mj:p.mj,score:p.score,online:p.online,fv:fhash((S.faces||{})[p.id])})),
     groups:S.settings.mode==='duo'?(S.phase==='lobby'?makeGroups(S.players.filter(p=>p.online).map(p=>p.id)):(S.groups||[])):[],
     kicked:S.kicked,teams:S.teams,turn:S.turn,total:S.sched.length,teamTurn:S.teamTurn,
     r:r&&{n:r.n,sid:r.sid,team:r.team,card:r.card,clue:r.clue,rerolls:r.rerolls,dart:r.dart,locked:r.locked,counter:r.counter,thrown:Object.keys(r.guesses),groups:r.groups&&r.groups.map(g=>({ids:g.ids,sid:g.sid,card:g.card,rerolls:g.rerolls,target:show?g.target:null,res:show?g.res:null})),
@@ -512,10 +525,12 @@ function smaller(){const a=S.players.filter(p=>p.team==='A').length,b=S.players.
 function buildDeck(){const c=parseCustom(S.settings.custom),b=(S.settings.base||!c.length)?BASE:[];const cs=shuffle(c.map(x=>[...x])),bs=shuffle(b.map(x=>[...x])),out=[];while(cs.length||bs.length){if(cs.length)out.push(cs.pop());if(bs.length)out.push(bs.pop())}S.deck=out;S.dp=0}
 function draw(){if(!S.deck.length||S.dp>=S.deck.length)buildDeck();return S.deck[S.dp++]}
 
-let lastHello=0;
+let lastHello=0,lastBlast=0;
+function blastFaces(c){const fs=S&&S.faces||{},t=c||HC;if(!t)return;for(const id in fs)if(findP(id))t.pub(HT.a(id),fs[id],true)}
 function onUp(m){if(m&&m.t==='hello'){const n=Date.now();if(n-lastHello>800){lastHello=n;flush(true)}return}
   if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length>40)return;const now=Date.now();let p=findP(m.id);
   if(m.t==='join'){if(S.kicked.includes(m.id))return;const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,18)||'Joueur';const key=String(m.key||'').replace(/[^a-z0-9]/g,'').slice(0,40);
+    if(now-lastBlast>4000){lastBlast=now;blastFaces()}
     if(p){p.name=uniqName(name,p.id);p.key=key;p.online=true;p.seen=now;changed();if(S.r)sendPrivate();return}
     if(S.players.length>=100)return;
     p={id:m.id,key,name:uniqName(name,m.id),color:nextColor(),team:smaller(),mj:!S.players.some(x=>x.mj),score:0,online:true,seen:now};
@@ -525,6 +540,7 @@ function onUp(m){if(m&&m.t==='hello'){const n=Date.now();if(n-lastHello>800){las
   const r=S.r,solo=S.settings.mode==='solo';
   switch(m.t){
     case 'ping':break;
+    case 'face':if(m.img===''||okFace(m.img)){S.faces=S.faces||{};if(m.img)S.faces[p.id]=m.img;else delete S.faces[p.id];HC&&HC.pub(HT.a(p.id),m.img||'',true);ch=true}break;
     case 'bye':p.online=false;ch=true;if(S.phase==='guess')checkAll();break;
     case 'leave':removeP(p,false);ch=true;break;
     case 'team':if(S.phase==='lobby'&&(m.team==='A'||m.team==='B')){p.team=m.team;ch=true}break;
@@ -561,7 +577,7 @@ function mj(m){const solo=S.settings.mode==='solo';
     case 'move':{const p=findP(m.pid);if(p&&S.phase==='lobby')p.team=other(p.team)}break;
     case 'shuffle':if(S.phase==='lobby'&&S.settings.mode==='duo')S.players=shuffle([...S.players]);else if(S.phase==='lobby')shuffle([...S.players]).forEach((p,i)=>p.team=i%2?'B':'A');break;
   }}
-function removeP(p,kick){S.players=S.players.filter(x=>x!==p);if(kick){S.kicked.push(p.id);S.kicked=S.kicked.slice(-60)}
+function removeP(p,kick){S.players=S.players.filter(x=>x!==p);if(S.faces&&S.faces[p.id]){delete S.faces[p.id];HC&&HC.pub(HT.a(p.id),'',true)}if(kick){S.kicked.push(p.id);S.kicked=S.kicked.slice(-60)}
   if(p.mj&&S.players.length)(S.players.find(x=>x.online)||S.players[0]).mj=true;
   if(S.r&&S.r.sid===p.id&&S.phase==='clue')skip();else if(S.phase==='guess')checkAll()}
 function start(){const on=S.players.filter(p=>p.online);
@@ -633,10 +649,10 @@ async function hostCreate(resume){
   const now=Date.now();S.players.forEach(p=>p.seen=now);
   HC.onmsg=(tp,msg)=>{if(tp!==HT.u)return;let m;try{m=JSON.parse(msg)}catch{return}onUp(m)};
   HC.onstatus=up=>{G.net=up;if(up)flush(true);netBanner()};
-  HC.sub(HT.u);HC.onadd=c=>{c.pub(HT.s,JSON.stringify(pub()),true)};HC.grow(BROKERS);sess.set('pp-role',{r:'host'});
+  HC.sub(HT.u);HC.onadd=c=>{c.pub(HT.s,JSON.stringify(pub()),true);blastFaces(c)};HC.grow(BROKERS);sess.set('pp-role',{r:'host'});
   history.replaceState(null,'',location.pathname+(CUSTOM_BROKER?'?broker='+encodeURIComponent(CUSTOM_BROKER):''));
   G.mode='host';G.net=true;prevPub=pub();flush(true);render();wake()}
-function hostClose(why){if(why)setTimeout(()=>toast(why),50);if(HC&&S){HC.pub(HT.s,JSON.stringify({room:S.room,closed:true,players:[]}),false);HC.pub(HT.s,'',true);const c=HC;setTimeout(()=>c.close(),300)}HC=null;S=null;store.del('pp-host');sess.del('pp-role');G.mode='home';render()}
+function hostClose(why){if(why)setTimeout(()=>toast(why),50);if(HC&&S){HC.pub(HT.s,JSON.stringify({room:S.room,closed:true,players:[]}),false);HC.pub(HT.s,'',true);for(const id in S.faces||{})HC.pub(HT.a(id),'',true);const c=HC;setTimeout(()=>c.close(),300)}HC=null;S=null;store.del('pp-host');sess.del('pp-role');G.mode='home';render()}
 setInterval(()=>{if(G.mode==='host'&&HC&&S){HC.pub(HT.h,String(Date.now()));sweep()}},3000);
 setInterval(()=>{if(G.mode==='host'&&HC&&HC.grow)HC.grow(BROKERS)},45000);
 
@@ -648,8 +664,8 @@ async function playerJoin(room,name,asScreen){
   const id=saved.id||rid(12),key=saved.key||rid(16);
   name=String(name||saved.name||'').replace(/\s+/g,' ').trim().slice(0,18);
   if(!asScreen&&!name){G.mode='join';G.inputs.jcode=room;G.err='Choisis un pseudo.';render();return}
-  if(!asScreen)store.set('pp-player',{id,key,name,room});
-  P={id,key,name,room,screen:!!asScreen,st:null,priv:null,v:50,thrown:false,n:0,lastHB:Date.now(),lastJoin:0,lastLocal:0,tk:0,kicked:false};
+  if(!asScreen)store.set('pp-player',{...saved,id,key,name,room});
+  P={face:asScreen?'':(saved.face||''),lastFace:0,id,key,name,room,screen:!!asScreen,st:null,priv:null,v:50,thrown:false,n:0,lastHB:Date.now(),lastJoin:0,lastLocal:0,tk:0,kicked:false};
   G.mode='wait';G.waitMsg='Recherche de la partie '+room+'…';G.err='';render();
   const T=topics(room);PT=T;const pref=+Q.get('b');let idx=[...BROKERS.keys()];
   if(Number.isInteger(pref)&&pref>0&&pref<BROKERS.length)idx=[pref,...idx.filter(i=>i!==pref)];
@@ -665,18 +681,21 @@ async function playerJoin(room,name,asScreen){
   if(!P||P.room!==room)return;
   if(!found){P=null;G.mode='join';G.inputs.jcode=room;G.err='Partie '+room+' introuvable. Vérifie le code, que l’écran de jeu est bien ouvert (onglet au premier plan) et réessaie.';render();return}
   PC=found.c;G.bi=found.i;PC.onmsg=onPlayerMsg;PC.onstatus=up=>{G.net=up;if(up&&!P.screen)sendJoin(true);netBanner()};
-  PC.sub(T.h);if(!asScreen)PC.sub(T.p(key));
+  PC.sub(T.h);PC.sub(NS+room+'/a/+');G.faces={};if(!asScreen)PC.sub(T.p(key));
   sess.set('pp-role',{r:asScreen?'screen':'player',room});
   const qs='?room='+room+(asScreen?'&screen=1':'')+(CUSTOM_BROKER?'&broker='+encodeURIComponent(CUSTOM_BROKER):found.i?'&b='+found.i:'');
   history.replaceState(null,'',location.pathname+qs);
   G.mode=asScreen?'screen':'player';G.net=true;
   onPlayerMsg(T.s,found.st);if(!asScreen)sendJoin(true);render();wake()}
 function onPlayerMsg(tp,msg){if(!P)return;
+  const ap=NS+P.room+'/a/';if(tp.startsWith(ap)){const id=tp.slice(ap.length);if(msg&&okFace(msg))G.faces[id]=msg;else delete G.faces[id];if(P.face)G.faces[P.id]=P.face;rerender();return}
   if(tp===PT.s){if(!msg){G.hostLost=true;netBanner();return}let st;try{st=JSON.parse(msg)}catch{return}
     if(st&&st.closed&&st.room===P.room){const sp=store.get('pp-player');if(sp){sp.room=null;store.set('pp-player',sp)}goHome();toast('Le maître du jeu a fermé la partie.');return}if(!st||st.room!==P.room||!Array.isArray(st.players))return;onState(st)}
   else if(tp===PT.h){P.lastHB=Date.now();if(G.hostLost){G.hostLost=false;netBanner()}}
   else if(tp===PT.p(P.key)){try{const pv=JSON.parse(msg);if(pv&&pv.room===P.room)P.priv=pv}catch{}rerender()}}
-function onState(st){const prev=P.st;P.st=st;P.lastHB=Date.now();if(G.hostLost){G.hostLost=false;netBanner()}
+function syncFace(st){if(!P||P.screen||P.kicked||!st)return;const me=st.players.find(p=>p.id===P.id);if(!me)return;if(P.face)G.faces[P.id]=P.face;
+  if((me.fv||'')!==fhash(P.face)&&Date.now()-P.lastFace>3000){P.lastFace=Date.now();send({t:'face',img:P.face||''})}}
+function onState(st){syncFace(st);const prev=P.st;P.st=st;P.lastHB=Date.now();if(G.hostLost){G.hostLost=false;netBanner()}
   if(st.r&&st.r.n!==P.n){P.n=st.r.n;P.v=50;P.thrown=false;P.lastLocal=0;G.inputs.clue='';if(!P.screen&&st.r.sid===P.id&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate([90,60,90])}catch{}}
   if(st.r&&st.settings.mode==='teams'&&Date.now()-P.lastLocal>900&&st.r.dart!=null)P.v=st.r.dart;
   if(!P.screen&&Array.isArray(st.kicked)&&st.kicked.includes(P.id)){P.kicked=true;const sp=store.get('pp-player');if(sp){sp.room=null;store.set('pp-player',sp)}sess.del('pp-role')}
@@ -714,10 +733,10 @@ const CROWN='<svg class="ic" viewBox="0 0 24 24" aria-label="Maître du jeu"><pa
 const CHECK='<svg class="ic" viewBox="0 0 24 24" aria-label="a lancé"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DART='<svg viewBox="0 0 30 100" aria-hidden="true"><path d="M15 2L28 25 15 32 2 25z" style="fill:var(--c)" stroke="#1d1630" stroke-width="2.5" stroke-linejoin="round"/><rect x="13" y="29" width="4" height="29" fill="#1d1630"/><rect x="9.5" y="56" width="11" height="26" rx="5" fill="#1d1630"/><rect x="9.5" y="63" width="11" height="3" fill="#fff" opacity=".5"/><path d="M12.6 81L15 100l2.4-19z" fill="#8d89a3" stroke="#1d1630" stroke-width="1.2"/></svg>';
 const initial=n=>esc((String(n||'?').trim().charAt(0)||'?').toUpperCase());
-const dot=p=>`<span class="dot" style="--c:${col(p.color)}">${initial(p.name)}</span>`;
+const dot=p=>{const f=p.id&&faceOf(p.fid||p.id);return`<span class="dot${f?' ph':''}" style="--c:${col(p.color)}">${f?`<img src="${f}" alt="">`:initial(p.name)}</span>`};
 const chip=(p,extra='',cls='')=>`<span class="chip${p.online===false?' off':''}${cls?' '+cls:''}">${dot(p)}<span class="nm">${esc(p.name)}</span>${p.mj?CROWN:''}${extra}</span>`;
 function zones(t){return[[2,-2.5],[3,-1.5],[4,-.5],[3,.5],[2,1.5]].map(([p,k])=>{const a=clamp(t+k*W,0,100),b=clamp(t+(k+1)*W,0,100);return b>a?`<g class="wz wz${p}"><path d="${wedge(a,b)}"/>${b-a>2.5?`<text transform="translate(${wpt((a+b)/2,84)})">${p}</text>`:''}</g>`:''}).join('')}
-function dartEl(d){G.dpos[d.k]=d.v;return`<div class="dart${d.cls?' '+d.cls:''}" data-d="${esc(d.k)}" style="--c:${col(d.c)};--lv:${d.lv||0};--i:${d.i||0}">${d.t?`<span class="tag">${esc(d.t)}</span>`:''}${DART}</div>`}
+function dartEl(d){G.dpos[d.k]=d.v;return`<div class="dart${d.cls?' '+d.cls:''}" data-d="${esc(d.k)}" style="--c:${col(d.c)};--lv:${d.lv||0};--i:${d.i||0}">${d.t?(()=>{const f=d.f&&faceOf(d.f);return`<span class="tag${f?' wf':''}">${f?`<img src="${f}" alt="">`:''}${esc(d.t)}</span>`})():''}${DART}</div>`}
 function levels(ds,span){const s=[...ds].sort((a,b)=>a.v-b.v),ends=[];for(const d of s){let lv=0;while(ends[lv]!=null&&d.v-ends[lv]<span)lv++;ends[lv]=d.v;d.lv=lv}return ends.length||1}
 const wpt=(u,r)=>{const f=Math.PI*(1-u/100);return(r*Math.cos(f)).toFixed(2)+' '+(-r*Math.sin(f)).toFixed(2)};
 const wedge=(a,b)=>`M0 0L${wpt(a,100)}A100 100 0 0 1 ${wpt(b,100)}Z`;
@@ -770,10 +789,12 @@ function vJoin(){frame('join',`<main class="formwrap"><form class="card form" id
     <h2>Rejoindre</h2>
     <label class="f">Code de la partie<input type="text" id="jcode" class="codein" maxlength="4" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="${esc(G.inputs.jcode||'')}"></label>
     <label class="f">Ton pseudo<input type="text" id="jname" maxlength="18" autocomplete="nickname" placeholder="Ex. Camille" value="${esc(G.inputs.jname??((store.get('pp-player')||{}).name||''))}"></label>
+    <div id="jface"></div>
     <p class="err" id="jerr"></p>
     <button class="btn hot wide big" type="submit">C’est parti</button>
     <div class="row2"><button type="button" class="link" data-a="home">Retour</button><button type="button" class="link" data-a="asscreen">Afficher sur une 2ᵉ télé</button></div>
-  </form></main>`);patch('jerr',esc(G.err||''))}
+  </form></main>`);patch('jerr',esc(G.err||''));patch('jface',facePick((store.get('pp-player')||{}).face))}
+function facePick(f){return`<div class="facepick"><span class="big" style="${f?`background-image:url(${f})`:''}">${f?'':'🙂'}</span><div style="display:grid;gap:.4em"><label class="btn alt sm" style="cursor:pointer">${f?'Reprendre ma photo':'Prendre une photo de moi'}<input type="file" class="faceinput" accept="image/*" capture="user"></label>${f?'<button type="button" class="link" data-a="noface">Retirer la photo</button>':'<span class="small muted">Ta tête apparaîtra sur ta fléchette.</span>'}</div></div>`}
 function vWait(){frame('wait','<main class="waitbox"><div class="spin"></div><p class="disp" id="wmsg" style="font-size:1.6rem"></p><button class="link" data-a="home">Annuler</button></main>');patch('wmsg',esc(G.waitMsg||'Connexion…'))}
 
 /* ---- écran TV (hôte ou écran secondaire) ---- */
@@ -798,7 +819,7 @@ function tvLobby(st,isHost){const url=joinUrl(st.room),on=st.players.filter(p=>p
       <div class="card">${isHost?settingsHTML(st,true):`<h3>Réglages</h3><p>${st.settings.mode!=='teams'?MODES[st.settings.mode]+' · '+plural(st.settings.laps,'tour'):'Équipes · premier à '+st.settings.goal}</p>`}</div></section></div>`}
 const MODES={solo:'Solo',duo:'Duo',teams:'Équipes'};
 const duoLabel=(st,ids)=>ids.map(id=>{const p=st.players.find(x=>x.id===id);return p?p.name:'?'}).join(' & ');
-function duoRows(st){return(st.groups||[]).map((g,i)=>{const ps=g.map(id=>st.players.find(p=>p.id===id)).filter(Boolean);return{id:'d'+i,name:duoLabel(st,g),color:ps[0]?ps[0].color:'#5a5a8c',score:Math.max(0,...ps.map(p=>p.score)),online:true}})}
+function duoRows(st){return(st.groups||[]).map((g,i)=>{const ps=g.map(id=>st.players.find(p=>p.id===id)).filter(Boolean);return{id:'d'+i,fid:ps[0]&&ps[0].id,name:duoLabel(st,g),color:ps[0]?ps[0].color:'#5a5a8c',score:Math.max(0,...ps.map(p=>p.score)),online:true}})}
 function duoRoster(st,ctl,isHost){const gs=st.groups||[],off=st.players.filter(p=>!gs.some(g=>g.includes(p.id)));
   return`${gs.length?`<div class="dlist">${gs.map((g,i)=>`<div class="dcol"><h4>Duo ${i+1}</h4><div class="chips">${g.map(id=>{const p=st.players.find(x=>x.id===id);return p?chip(p,ctl(p)):''}).join('')}</div></div>`).join('')}</div>`:''}${off.length?`<div class="chips" style="margin-top:.6em">${off.map(p=>chip(p,ctl(p))).join('')}</div>`:''}<p class="muted" style="margin-top:.6em">Les duos se forment dans l’ordre d’arrivée.${gs.some(g=>g.length>2)?' Nombre impair : un trio se forme.':''}</p>${isHost?'<p style="margin-top:.6em"><button class="btn alt sm" data-a="shuffle">Mélanger les duos</button></p>':''}`}
 function canStart(st){const on=st.players.filter(p=>p.online);if(st.settings.mode!=='teams')return on.length>=1?'':'Il faut au moins 1 joueur connecté.';
@@ -828,7 +849,7 @@ function tvPlay(st){const r=st.r;if(!r)return'';if(r.groups)return tvDuo(st);con
     else{darts=teamDart();below=`<p>L’équipe <b>${TEAMS[r.team].name}</b> place sa fléchette… Toute l’équipe peut la bouger depuis son téléphone.</p>`}}
   if(st.phase==='counter'){darts=teamDart();below=`<p class="verdict" style="color:${TEAMS[other(r.team)].color}">Équipe ${TEAMS[other(r.team)].name} : la cible est-elle à gauche ou à droite ?</p>`}
   if(st.phase==='reveal'){target=r.target;anim=true;const res=r.res||{};
-    if(solo){darts=Object.entries(r.guesses||{}).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,v,c:p.color,t:p.name,cls:'drop',i}});
+    if(solo){darts=Object.entries(r.guesses||{}).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,f:id,v,c:p.color,t:p.name,cls:'drop',i}});
       const list=[...(res.list||[])].sort((a,b)=>b.p-a.p);
       below=`<ol class="res">${list.map(x=>{const p=byId(x.id);return p?`<li>${chip(p)}<span class="pt p${x.p}">+${x.p}</span></li>`:''}).join('')}</ol>${r.sid?`<p>Le Souffleur ${sName} gagne <span class="pt p${res.sp}">+${res.sp}</span> (la moyenne de la tablée)`:''}</p>`}
     else{darts=teamDart().map(d=>({...d,cls:'drop'}));const o=other(r.team);if(r.counter)side={s:r.counter,v:r.dart,c:TEAMS[o].color};
@@ -838,7 +859,7 @@ function tvPlay(st){const r=st.r;if(!r)return'';if(r.groups)return tvDuo(st);con
     <aside class="card">${scoreHTML(st)}<div class="minijoin"><div class="qr">${qrSVG(joinUrl(st.room))}</div><span>Pour rejoindre<b>${esc(st.room)}</b></span></div></aside></div>`}
 function tvDuo(st){const r=st.r,rev=st.phase==='reveal',byId=id=>st.players.find(p=>p.id===id);
   const cards=(r.groups||[]).map((g,i)=>{const gu=g.ids.filter(id=>id!==g.sid),done=gu.length>0&&gu.every(id=>r.thrown.includes(id)),s=byId(g.sid);
-    const darts=rev?Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],k)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'d'+id,v,c:p.color,t:p.name,cls:'drop',i:k}}):[];
+    const darts=rev?Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],k)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'d'+id,f:id,v,c:p.color,t:p.name,cls:'drop',i:k}}):[];
     const gp=g.res?g.res.gp:0;
     return`<div class="card dcard"><p class="dhead"><b>Duo ${i+1}</b> · ${esc(duoLabel(st,g.ids))}</p>${board({card:g.card,target:rev?g.target:null,darts,anim:rev,span:14,mini:true})}<p class="dstat">${rev?`<span class="pt p${gp}">+${gp}</span> pour le duo`:`${s?esc(s.name)+' souffle · ':'Entraînement · '}${done?'fléchette lancée '+CHECK:'on vise…'}`}</p></div>`}).join('');
   const head=rev?'<p class="clue" style="font-size:2.2em">Résultats de la manche</p>':'<p class="who">Chaque duo a sa propre roue</p><p class="clue" style="font-size:2.2em">Soufflez votre indice à votre partenaire !</p>';
@@ -871,6 +892,7 @@ function vPlayer(){frame('ph','<div class="phone"><header class="pbar" id="pbar"
 function phoneMain(st,me){const r=st.r,solo=st.settings.mode!=='teams',byId=id=>st.players.find(p=>p.id===id),mjp=st.players.find(p=>p.mj);
   if(st.phase==='lobby'){const tm=st.settings.mode==='teams';
     return`<section class="card hello" style="--c:${col(me.color)}"><p class="muted">Tu es dans la partie ${esc(st.room)}</p><h2>${esc(me.name)}</h2>
+      <div style="margin-top:.7em">${facePick(P.face)}</div>
       ${st.settings.mode==='duo'?(()=>{const g=(st.groups||[]).find(g=>g.includes(me.id));return`<p style="margin-top:.5em;font-weight:900">${g&&g.length>1?'Ton duo : '+esc(duoLabel(st,g)):'Ton duo sera formé au lancement'}</p>`})():''}
       ${tm?`<p style="margin:.6em 0 .4em;font-weight:900">Ton équipe</p><div class="seg">${['A','B'].map(t=>`<button data-a="team" data-v="${t}" aria-pressed="${me.team===t}" style="${me.team===t?`background:${TEAMS[t].color};color:#fff`:''}">${TEAMS[t].name}</button>`).join('')}</div>`:''}</section>
       ${me.mj?`<section class="card">${settingsHTML(st,false)}</section>`:`<p class="center muted">En attente du lancement par ${mjp?'<b>'+esc(mjp.name)+'</b>':'le maître du jeu'}…</p>`}
@@ -892,8 +914,8 @@ function phoneMain(st,me){const r=st.r,solo=st.settings.mode!=='teams',byId=id=>
     return`<section class="banner"><p><b>${esc(s.name)}</b>${r.team?' (équipe '+tName(r.team)+')':''} prépare son indice…</p><p class="small muted">${solo?'Prépare-toi à viser !':myTeam?'C’est ton équipe qui va viser.':'L’autre équipe va viser, tu pourras parier ensuite.'}</p></section>${board({card:r.card})}`}
   if(st.phase==='guess'){
     if(solo){if(iAmS)return`<section class="banner"><h2 style="font-size:1.4rem">Les autres visent…</h2><p><b>${r.thrown.length} / ${st.players.length-1}</b> fléchettes lancées. Pas un mot !</p></section>${pv?board({card:pv.card,target:pv.target}):board({card:r.card})}`;
-      if(P.thrown)return`${clueBox}${board({card:r.card,darts:[{k:'me',v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">${r.thrown.length} / ${st.players.length-1} ont lancé.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
-      return`${clueBox}${board({card:r.card,drag:true,id:'trk',darts:[{k:'me',v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p>
+      if(P.thrown)return`${clueBox}${board({card:r.card,darts:[{k:'me',f:me.id,v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">${r.thrown.length} / ${st.players.length-1} ont lancé.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
+      return`${clueBox}${board({card:r.card,drag:true,id:'trk',darts:[{k:'me',f:me.id,v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p>
         <div class="nudge"><button class="nb" data-a="nudge" data-v="-1" aria-label="Un peu à gauche">‹</button><button class="btn hot big" data-a="throw">Je lance !</button><button class="nb" data-a="nudge" data-v="1" aria-label="Un peu à droite">›</button></div>`}
     const dv=myTeam&&!iAmS&&live?P.v:r.dart;
     if(iAmS)return`<section class="banner"><h2 style="font-size:1.4rem">Ton équipe vise…</h2><p>Pas un mot, pas une grimace !</p></section>${board({card:pv?pv.card:r.card,target:pv?pv.target:null,darts:[{k:'team',v:r.dart,c:TEAMS[r.team].color,t:'Équipe'}]})}`;
@@ -904,7 +926,7 @@ function phoneMain(st,me){const r=st.r,solo=st.settings.mode!=='teams',byId=id=>
     if(!myTeam&&!solo)return`${clueBox}${board({card:r.card,darts:d})}<section class="card"><p style="font-weight:900">À ton équipe de parier : la cible est…</p></section><div class="lr"><button class="btn alt" data-a="counter" data-v="L">${AL.replace('<svg','<svg class="ic"')} À gauche</button><button class="btn alt" data-a="counter" data-v="R">À droite ${AR.replace('<svg','<svg class="ic"')}</button></div>`;
     return`${clueBox}${board({card:r.card,darts:d,target:iAmS&&pv?pv.target:null})}<section class="card center"><p>L’équipe <b>${tName(other(r.team))}</b> parie à gauche ou à droite…</p></section>`}
   if(st.phase==='reveal'){const res=r.res||{};let out='',ds;
-    if(solo){ds=Object.entries(r.guesses||{}).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,v,c:p.color,t:id===me.id?'Toi':p.name,cls:'drop',i}});
+    if(solo){ds=Object.entries(r.guesses||{}).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,f:id,v,c:p.color,t:id===me.id?'Toi':p.name,cls:'drop',i}});
       const mine=(res.list||[]).find(x=>x.id===me.id);
       out=iAmS?`<section class="card center"><p class="muted">Tu gagnes la moyenne de la tablée</p><p class="bigpts">+${res.sp}</p></section>`
         :mine?`<section class="card center"><p class="muted">${mine.p===4?'Pile-poil !':mine.p?'Bien visé':'Raté…'}</p><p class="bigpts">+${mine.p}</p></section>`:`<section class="card center"><p>Tu n’as pas lancé cette fois.</p></section>`}
@@ -922,9 +944,9 @@ function phoneDuo(st,me){const r=st.r,byId=id=>st.players.find(p=>p.id===id),g=r
       if(!pv)return'<section class="card center"><div class="spin"></div><p>Chargement de ta carte secrète…</p></section>';
       return`<section class="banner hot"><h2>À toi de souffler !</h2><p>Dis ton indice à ${mates} (à voix haute ou à l’oreille) pour qu’il tombe pile sur la cible.</p></section>${board({card:pv.card,target:pv.target})}<section class="card center"><p>${done?'Fléchette lancée '+CHECK:'Ton duo vise…'}</p></section>${g.ids.some(id=>r.thrown.includes(id))?'':`<button class="btn alt sm" data-a="reroll"${g.rerolls>0?'':' disabled'}>Changer de carte (${g.rerolls})</button>`}`}
     const head=`<section class="banner"><p class="small muted">${s?'Ton duo avec '+esc(s.name):'Entraînement'}</p><p class="cluebig">${s?'Écoute l’indice de '+esc(s.name)+' !':'Où se cache la cible ?'}</p></section>`;
-    if(P.thrown)return`${head}${board({card:g.card,darts:[{k:'me',v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">On attend les autres duos.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
-    return`${head}${board({card:g.card,drag:true,id:'trk',darts:[{k:'me',v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p><div class="nudge"><button class="nb" data-a="nudge" data-v="-1" aria-label="Un peu à gauche">‹</button><button class="btn hot big" data-a="throw">Je lance !</button><button class="nb" data-a="nudge" data-v="1" aria-label="Un peu à droite">›</button></div>`}
-  if(st.phase==='reveal'){const ds=Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,v,c:p.color,t:id===me.id?'Toi':p.name,cls:'drop',i}}),gp=g.res?g.res.gp:0;
+    if(P.thrown)return`${head}${board({card:g.card,darts:[{k:'me',f:me.id,v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">On attend les autres duos.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
+    return`${head}${board({card:g.card,drag:true,id:'trk',darts:[{k:'me',f:me.id,v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p><div class="nudge"><button class="nb" data-a="nudge" data-v="-1" aria-label="Un peu à gauche">‹</button><button class="btn hot big" data-a="throw">Je lance !</button><button class="nb" data-a="nudge" data-v="1" aria-label="Un peu à droite">›</button></div>`}
+  if(st.phase==='reveal'){const ds=Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,f:id,v,c:p.color,t:id===me.id?'Toi':p.name,cls:'drop',i}}),gp=g.res?g.res.gp:0;
     return`${board({card:g.card,target:g.target,darts:ds,anim:true,span:24})}<section class="card center"><p class="muted">${gp===4?'Pile-poil !':gp?'Bien joué !':'Raté…'} Pour votre duo</p><p class="bigpts">+${gp}</p></section>${me.mj?`<button class="btn hot wide big" data-a="next">${st.final?'Voir le classement final':'Manche suivante'}</button>`:`<p class="center muted">${st.final?'Dernière manche ! ':''}En attente du maître du jeu…</p>`}`}
   return''}
 
@@ -932,7 +954,11 @@ function phoneDuo(st,me){const r=st.r,byId=id=>st.players.find(p=>p.id===id),g=r
 function doMJ(m){if(G.mode==='host'){if(!S)return;mj(m);changed()}else send({t:'mj',...m})}
 function confirmStep(key){if(G.confirm!==key){G.confirm=key;clearTimeout(G.cT);G.cT=setTimeout(()=>{G.confirm=null;rerender()},3500);rerender();return false}G.confirm=null;clearTimeout(G.cT);return true}
 function goHome(){if(G.mode==='host'){/* l'hôte reste reprenable depuis l'accueil */if(HC){HC.close();HC=null}S=null;sess.del('pp-role')}leaveAll();G.mode='home';G.err='';G.inputs={};render()}
+async function setFace(img){const sp=store.get('pp-player')||{};sp.face=img;try{store.set('pp-player',sp)}catch{}
+  if(P&&!P.screen){P.face=img;if(img)G.faces[P.id]=img;else delete G.faces[P.id];P.lastFace=Date.now();send({t:'face',img})}rerender();if(G.mode==='join')patch('jface',facePick(img))}
+document.addEventListener('change',async e=>{const i=e.target;if(!i.classList||!i.classList.contains('faceinput')||!i.files||!i.files[0])return;try{await setFace(await makeFace(i.files[0]))}catch{toast('Impossible de lire la photo.')}i.value=''});
 const ACT={
+  noface:()=>setFace(''),
   create:()=>{store.del('pp-host');hostCreate(false)},resume:()=>hostCreate(true),
   join:()=>{G.mode='join';G.err='';render()},home:goHome,
   rejoin:()=>{const sp=store.get('pp-player');if(sp&&sp.room)playerJoin(sp.room,sp.name)},

@@ -49,3 +49,7 @@ Le jeu ouvert directement depuis le fichier (double-clic) fonctionne sur l'ordin
 - Il faut une connexion internet sur l'écran et sur chaque téléphone (Wi-Fi ou 4G/5G, peu importe).
 - Pour utiliser ton propre relais MQTT, ajoute `?broker=wss://ton-serveur/mqtt` à l'adresse du jeu sur l'écran : le QR code transmet ce réglage aux téléphones.
 - Le QR code est généré par la bibliothèque qrcode-generator de Kazuhiko Arase (licence MIT), incluse dans le fichier.
+
+## Photos
+
+Avant de rejoindre (ou depuis la salle d'attente), chacun peut prendre un selfie avec son téléphone. La photo est réduite à une petite vignette et s'affiche à la place de l'initiale, et sur la fléchette du joueur quand il vise. Elle reste enregistrée sur le téléphone pour les parties suivantes ; « Retirer la photo » l'efface.
