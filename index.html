@@ -72,12 +72,12 @@ label.f{display:grid;gap:.35em;font-weight:900}
 /* plateau */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .board{position:relative;padding:calc(10% + 1.7em + (var(--lvs,1) - 1)*1.6em) 7% 0}
-.tv .board{--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*1.6em) 0 0}
-.tv .board .wheel{grid-column:2;grid-row:1}
-.tv .ends{display:contents}
-.tv .end.l{grid-column:1;grid-row:1;justify-self:end;max-width:100%}
-.tv .end.r{grid-column:3;grid-row:1;justify-self:start;max-width:100%;margin-left:0}
-@media(max-width:900px){.tv .board{--ww:min(calc((100dvh - 17em)*1.6),70vw);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv .board .wheel{grid-column:1/-1}.tv .end.l,.tv .end.r{grid-row:2;margin-top:.8em}.tv .end.l{grid-column:1;justify-self:start}.tv .end.r{grid-column:2;justify-self:end}}
+.tv .board:not(.dboard){--ww:min(calc((100dvh - 20em)*1.6),46vw);display:grid;grid-template-columns:minmax(0,1fr) var(--ww) minmax(0,1fr);column-gap:1.2em;align-items:end;padding:calc(var(--ww)*.12 + 1.7em + (var(--lvs,1) - 1)*1.6em) 0 0}
+.tv .board:not(.dboard) .wheel{grid-column:2;grid-row:1}
+.tv .board:not(.dboard) .ends{display:contents}
+.tv .board:not(.dboard) .end.l{grid-column:1;grid-row:1;justify-self:end;max-width:100%}
+.tv .board:not(.dboard) .end.r{grid-column:3;grid-row:1;justify-self:start;max-width:100%;margin-left:0}
+@media(max-width:900px){.tv .board:not(.dboard){--ww:min(calc((100dvh - 17em)*1.6),70vw);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv .board:not(.dboard) .wheel{grid-column:1/-1}.tv .end.l,.tv .end.r{grid-row:2;margin-top:.8em}.tv .board:not(.dboard) .end.l{grid-column:1;justify-self:start}.tv .end.r{grid-column:2;justify-self:end}}
 .phone .board.nod{padding:.8em 4% 0}
 .wheel{position:relative;width:100%;aspect-ratio:2/1}
 .wheel.drag{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -103,7 +103,15 @@ label.f{display:grid;gap:.35em;font-weight:900}
 @keyframes fade{from{opacity:0}}
 .ends{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;margin-top:.9em}
 .end{display:flex;align-items:center;gap:.4em;max-width:49%;background:#fff;border:var(--bd);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:.35em .7em;font-family:"Bowlby One",sans-serif;font-size:1.02rem;line-height:1.12;overflow-wrap:break-word;hyphens:auto}
-.tv .end{font-size:1.9em;padding:.35em .65em}
+.tv .board:not(.dboard) .end{font-size:1.9em;padding:.35em .65em}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:1.2em}
+.dcard{padding:.8em 1em}
+.dhead{font-weight:800}
+.dstat{font-weight:800;margin-top:.6em;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.6em}
+.dcol{border:2.5px solid var(--ink);border-radius:12px;padding:.6em;display:grid;gap:.4em;align-content:start;background:#fff6d6}
+.dcol h4{font-size:1em}
+.dnm{display:inline-flex;align-items:center;gap:.2em;font-weight:900}
 .end.r{text-align:right;margin-left:auto}
 .end svg{flex:none;width:.75em;height:.75em}
 
@@ -472,14 +480,19 @@ function pub(){const r=S.r,show=S.phase==='reveal'||S.phase==='end';
   return{v:1,room:S.room,ts:S.ts,phase:S.phase,final:!!S.final,winner:S.winner,
     settings:{mode:S.settings.mode,laps:S.settings.laps,goal:S.settings.goal,base:S.settings.base,nCustom:parseCustom(S.settings.custom).length,custom:S.phase==='lobby'?S.settings.custom:''},
     players:S.players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,mj:p.mj,score:p.score,online:p.online})),
+    groups:S.settings.mode==='duo'?(S.phase==='lobby'?makeGroups(S.players.filter(p=>p.online).map(p=>p.id)):(S.groups||[])):[],
     kicked:S.kicked,teams:S.teams,turn:S.turn,total:S.sched.length,teamTurn:S.teamTurn,
-    r:r&&{n:r.n,sid:r.sid,team:r.team,card:r.card,clue:r.clue,rerolls:r.rerolls,dart:r.dart,locked:r.locked,counter:r.counter,thrown:Object.keys(r.guesses),
+    r:r&&{n:r.n,sid:r.sid,team:r.team,card:r.card,clue:r.clue,rerolls:r.rerolls,dart:r.dart,locked:r.locked,counter:r.counter,thrown:Object.keys(r.guesses),groups:r.groups&&r.groups.map(g=>({ids:g.ids,sid:g.sid,card:g.card,rerolls:g.rerolls,target:show?g.target:null,res:show?g.res:null})),
       target:show?r.target:null,guesses:show?r.guesses:null,res:show?r.res:null}}}
 let flushT=0,lastPub='',prevPub=null;
 function changed(){S.ts=Date.now();if(!flushT)flushT=setTimeout(()=>{flushT=0;flush()},100);rerender()}
 function flush(force){if(!S||!HC)return;const o=pub(),j=JSON.stringify(o);if(force||j!==lastPub){if(HC.pub(HT.s,j,true))lastPub=j}
   sfxDiff(prevPub,o);prevPub=o;if(force)sendPrivate();store.set('pp-host',{S,b:G.bi,t:Date.now()})}
-function sendPrivate(){if(!S||!S.r||!['clue','guess','counter'].includes(S.phase))return;const p=findP(S.r.sid);if(p&&p.key)HC.pub(HT.p(p.key),JSON.stringify({n:S.r.n,room:S.room,card:S.r.card,target:S.r.target}),true)}
+function makeGroups(ids){const g=[];for(let i=0;i<ids.length;i+=2)g.push(ids.slice(i,i+2));if(g.length>1&&g[g.length-1].length===1)g[g.length-2].push(g.pop()[0]);return g}
+function isGuesser(p){const r=S.r;if(!r)return false;const m=S.settings.mode;if(m==='solo')return p.id!==r.sid;if(m==='duo'){const g=(r.groups||[]).find(g=>g.ids.includes(p.id));return!!g&&g.sid!==p.id}return false}
+function sendPrivate(){if(!S||!S.r||!['clue','guess','counter'].includes(S.phase))return;
+  if(S.r.groups){for(const g of S.r.groups){const p=g.sid&&findP(g.sid);if(p&&p.key)HC.pub(HT.p(p.key),JSON.stringify({n:S.r.n,room:S.room,card:g.card,target:g.target}),true)}return}
+  const p=findP(S.r.sid);if(p&&p.key)HC.pub(HT.p(p.key),JSON.stringify({n:S.r.n,room:S.room,card:S.r.card,target:S.r.target}),true)}
 function uniqName(n,id){const base=n;let k=2;while(S.players.some(p=>p.id!==id&&p.name.toLowerCase()===n.toLowerCase()))n=base+' '+k++;return n}
 function nextColor(){const used=new Set(S.players.map(p=>p.color));return COLORS.find(c=>!used.has(c))||COLORS[S.players.length%COLORS.length]}
 function smaller(){const a=S.players.filter(p=>p.team==='A').length,b=S.players.filter(p=>p.team==='B').length;return a<=b?'A':'B'}
@@ -488,8 +501,8 @@ function draw(){if(!S.deck.length||S.dp>=S.deck.length)buildDeck();return S.deck
 
 function onUp(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length>40)return;const now=Date.now();let p=findP(m.id);
   if(m.t==='join'){if(S.kicked.includes(m.id))return;const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,18)||'Joueur';const key=String(m.key||'').replace(/[^a-z0-9]/g,'').slice(0,40);
-    if(p){p.name=uniqName(name,p.id);p.key=key;p.online=true;p.seen=now;changed();if(S.r&&S.r.sid===p.id)sendPrivate();return}
-    if(S.players.length>=24)return;
+    if(p){p.name=uniqName(name,p.id);p.key=key;p.online=true;p.seen=now;changed();if(S.r)sendPrivate();return}
+    if(S.players.length>=100)return;
     p={id:m.id,key,name:uniqName(name,m.id),color:nextColor(),team:smaller(),mj:!S.players.some(x=>x.mj),score:0,online:true,seen:now};
     S.players.push(p);if(S.phase!=='lobby'&&S.settings.mode==='solo')for(let i=0;i<S.settings.laps;i++)S.sched.push(p.id);
     changed();return}
@@ -501,9 +514,10 @@ function onUp(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length
     case 'leave':removeP(p,false);ch=true;break;
     case 'team':if(S.phase==='lobby'&&(m.team==='A'||m.team==='B')){p.team=m.team;ch=true}break;
     case 'clue':if(S.phase==='clue'&&r.sid===p.id){r.clue='';S.phase='guess';ch=true}break;
-    case 'reroll':if(S.phase==='clue'&&r.sid===p.id&&r.rerolls>0){r.rerolls--;r.card=draw();r.target=randT();sendPrivate();ch=true}break;
-    case 'guess':{const v=num(m.v);if(S.phase==='guess'&&solo&&p.id!==r.sid&&v!=null){r.guesses[p.id]=v;ch=true;checkAll()}break}
-    case 'unguess':if(S.phase==='guess'&&solo&&p.id in r.guesses){delete r.guesses[p.id];ch=true}break;
+    case 'reroll':if(S.phase==='clue'&&r.sid===p.id&&r.rerolls>0){r.rerolls--;r.card=draw();r.target=randT();sendPrivate();ch=true}
+      else if(S.phase==='guess'&&r.groups){const g=r.groups.find(g=>g.sid===p.id);if(g&&g.rerolls>0&&!g.ids.some(id=>id in r.guesses)){g.rerolls--;g.card=draw();g.target=randT();sendPrivate();ch=true}}break;
+    case 'guess':{const v=num(m.v);if(S.phase==='guess'&&isGuesser(p)&&v!=null){r.guesses[p.id]=v;ch=true;checkAll()}break}
+    case 'unguess':if(S.phase==='guess'&&S.settings.mode!=='teams'&&p.id in r.guesses){delete r.guesses[p.id];ch=true}break;
     case 'dart':{const v=num(m.v);if(S.phase==='guess'&&!solo&&p.team===r.team&&p.id!==r.sid&&v!=null){r.dart=v;ch=true}break}
     case 'lock':if(S.phase==='guess'&&!solo&&p.team===r.team&&p.id!==r.sid){const v=num(m.v);if(v!=null)r.dart=v;r.locked=true;
       if(S.players.some(x=>x.team===other(r.team)&&x.online))S.phase='counter';else reveal();ch=true}break;
@@ -515,7 +529,7 @@ function onUp(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||m.id.length
 function mj(m){const solo=S.settings.mode==='solo';
   switch(m.cmd){
     case 'set':if(S.phase!=='lobby')return;{const k=m.k,v=m.val;
-      if(k==='mode'&&(v==='solo'||v==='teams'))S.settings.mode=v;
+      if(k==='mode'&&(v==='solo'||v==='duo'||v==='teams'))S.settings.mode=v;
       else if(k==='laps'&&[1,2,3].includes(+v))S.settings.laps=+v;
       else if(k==='goal'&&[7,10,15].includes(+v))S.settings.goal=+v;
       else if(k==='custom')S.settings.custom=String(v||'').slice(0,6000);
@@ -523,24 +537,32 @@ function mj(m){const solo=S.settings.mode==='solo';
     case 'start':if(S.phase==='lobby')start();break;
     case 'card':if(S.phase==='clue'){S.r.card=draw();S.r.target=randT();sendPrivate()}break;
     case 'skip':if(['clue','guess','counter'].includes(S.phase))skip();break;
-    case 'reveal':if(S.phase==='guess'){if(solo&&!Object.keys(S.r.guesses).length)return toast('Personne n’a encore lancé sa fléchette.');reveal()}else if(S.phase==='counter')reveal();break;
+    case 'reveal':if(S.phase==='guess'){if(S.settings.mode!=='teams'&&!Object.keys(S.r.guesses).length)return toast('Personne n’a encore lancé sa fléchette.');reveal()}else if(S.phase==='counter')reveal();break;
     case 'next':if(S.phase==='reveal')next();break;
-    case 'end':if(S.phase!=='lobby'){if(!S.winner)S.winner=solo?'solo':(S.teams.A===S.teams.B?'tie':S.teams.A>S.teams.B?'A':'B');S.phase='end'}break;
+    case 'end':if(S.phase!=='lobby'){if(!S.winner)S.winner=S.settings.mode!=='teams'?'solo':(S.teams.A===S.teams.B?'tie':S.teams.A>S.teams.B?'A':'B');S.phase='end'}break;
     case 'lobby':toLobby();break;
     case 'kick':{const p=findP(m.pid);if(p)removeP(p,true)}break;
     case 'crown':{const p=findP(m.pid);if(p){S.players.forEach(x=>x.mj=false);p.mj=true}}break;
     case 'move':{const p=findP(m.pid);if(p&&S.phase==='lobby')p.team=other(p.team)}break;
-    case 'shuffle':if(S.phase==='lobby')shuffle([...S.players]).forEach((p,i)=>p.team=i%2?'B':'A');break;
+    case 'shuffle':if(S.phase==='lobby'&&S.settings.mode==='duo')S.players=shuffle([...S.players]);else if(S.phase==='lobby')shuffle([...S.players]).forEach((p,i)=>p.team=i%2?'B':'A');break;
   }}
 function removeP(p,kick){S.players=S.players.filter(x=>x!==p);if(kick){S.kicked.push(p.id);S.kicked=S.kicked.slice(-60)}
   if(p.mj&&S.players.length)(S.players.find(x=>x.online)||S.players[0]).mj=true;
   if(S.r&&S.r.sid===p.id&&S.phase==='clue')skip();else if(S.phase==='guess')checkAll()}
 function start(){const on=S.players.filter(p=>p.online);
-  if(S.settings.mode==='solo'){if(on.length<1)return toast('Il faut au moins 1 joueur.');const ids=on.map(p=>p.id);S.sched=[];let prev=null;if(ids.length===1)S.sched=Array(5).fill(ids[0]);else
+  if(S.settings.mode==='duo'){if(on.length<1)return toast('Il faut au moins 1 joueur.');S.groups=makeGroups(on.map(p=>p.id));S.sched=Array(S.settings.laps*2).fill('d');S.turn=0}
+  else if(S.settings.mode==='solo'){if(on.length<1)return toast('Il faut au moins 1 joueur.');const ids=on.map(p=>p.id);S.sched=[];let prev=null;if(ids.length===1)S.sched=Array(5).fill(ids[0]);else
     for(let i=0;i<S.settings.laps;i++){const lap=shuffle([...ids]);if(lap.length>1&&lap[0]===prev)[lap[0],lap[1]]=[lap[1],lap[0]];S.sched.push(...lap);prev=lap[lap.length-1]}S.turn=0}
   else{const a=on.filter(p=>p.team==='A').length,b=on.filter(p=>p.team==='B').length;if(a<2||b<2)return toast('Il faut au moins 2 joueurs par équipe.');S.teams={A:0,B:0};S.teamTurn=Math.random()<.5?'A':'B';S.tIdx={A:0,B:0};S.again=false}
   S.players.forEach(p=>p.score=0);S.winner=null;S.final=false;buildDeck();startRound(1)}
 function startRound(n){let sid;
+  if(S.settings.mode==='duo'){if(S.turn>=S.sched.length){S.winner='solo';S.phase='end';return}
+    const gs=(S.groups||[]).map(g=>g.filter(id=>findP(id))).filter(g=>g.length);
+    for(const p of S.players)if(!gs.some(g=>g.includes(p.id))){const sm=gs.find(g=>g.length<2),big=gs.find(g=>g.length>2);if(sm)sm.push(p.id);else if(big)gs.push([big.pop(),p.id]);else gs.push([p.id])}
+    S.groups=gs;
+    const groups=gs.map(ids=>{const on=ids.filter(id=>findP(id).online);const sid=on.length>1?on[(n-1)%on.length]:null;return{ids,sid,card:draw(),target:randT(),rerolls:2,res:null}});
+    S.r={n,sid:null,team:null,card:null,target:null,clue:'',rerolls:0,guesses:{},dart:50,locked:false,counter:null,res:null,groups};
+    S.final=false;S.phase='guess';sendPrivate();return}
   if(S.settings.mode==='solo'){while(S.turn<S.sched.length&&!findP(S.sched[S.turn]))S.sched.splice(S.turn,1);
     if(S.turn>=S.sched.length){S.winner='solo';S.phase='end';return}
     if(!findP(S.sched[S.turn]).online){const j=S.sched.findIndex((id,k)=>k>S.turn&&findP(id)&&findP(id).online);
@@ -552,10 +574,13 @@ function startRound(n){let sid;
   S.r={n,sid,team:S.settings.mode==='solo'?null:S.teamTurn,card:draw(),target:randT(),clue:'',rerolls:2,guesses:{},dart:50,locked:false,counter:null,res:null};
   S.final=false;S.phase=sid?'clue':'guess';sendPrivate()}
 let revT=0;
-function checkAll(){if(S.phase!=='guess'||S.settings.mode!=='solo')return;const r=S.r;
-  const ok=()=>{const need=S.players.filter(p=>p.online&&p.id!==r.sid);return need.length>0&&need.every(p=>p.id in r.guesses)};
+function checkAll(){if(S.phase!=='guess'||S.settings.mode==='teams')return;const r=S.r;
+  const ok=()=>{const need=S.players.filter(p=>p.online&&isGuesser(p));return need.length>0&&need.every(p=>p.id in r.guesses)};
   if(ok()){clearTimeout(revT);revT=setTimeout(()=>{if(S&&S.phase==='guess'&&S.r===r&&ok()){reveal();changed()}},900)}}
 function reveal(){const r=S.r;if(!r)return;
+  if(r.groups){for(const g of r.groups){const list=g.ids.filter(id=>id in r.guesses).map(id=>({id,v:r.guesses[id],p:pts(r.guesses[id],g.target)}));
+      const gp=list.length?Math.round(list.reduce((a,x)=>a+x.p,0)/list.length):0;g.ids.forEach(id=>{const pl=findP(id);if(pl)pl.score+=gp});g.res={list,gp}}
+    r.res={};S.final=S.turn+1>=S.sched.length;S.phase='reveal';return}
   if(S.settings.mode==='solo'){const list=Object.entries(r.guesses).map(([id,v])=>({id,v,p:pts(v,r.target)}));
     list.forEach(x=>{const pl=findP(x.id);if(pl)pl.score+=x.p});const avg=list.length?Math.round(list.reduce((a,x)=>a+x.p,0)/list.length):0;
     const sp=findP(r.sid);if(sp)sp.score+=avg;r.res={list,sp:avg};S.final=S.turn+1>=S.sched.length}
@@ -564,9 +589,9 @@ function reveal(){const r=S.r;if(!r)return;
     const A=S.teams.A,B=S.teams.B,g=S.settings.goal;if((A>=g||B>=g)&&A!==B){S.winner=A>B?'A':'B';S.final=true}}
   S.phase='reveal'}
 function next(){if(S.final){if(!S.winner)S.winner='solo';S.phase='end';return}
-  if(S.settings.mode==='solo')S.turn++;else{if(!S.again)S.teamTurn=other(S.teamTurn);S.again=false}
+  if(S.settings.mode!=='teams')S.turn++;else{if(!S.again)S.teamTurn=other(S.teamTurn);S.again=false}
   startRound(S.r.n+1)}
-function skip(){if(S.settings.mode==='solo'){S.turn++;if(S.turn>=S.sched.length){S.winner='solo';S.phase='end';return}}
+function skip(){if(S.settings.mode!=='teams'){S.turn++;if(S.turn>=S.sched.length){S.winner='solo';S.phase='end';return}}
   startRound((S.r?S.r.n:0)+1)}
 function toLobby(){S.phase='lobby';S.r=null;S.winner=null;S.final=false;S.sched=[];S.turn=0;S.teams={A:0,B:0};S.players.forEach(p=>p.score=0)}
 function sweep(){if(!S)return;const now=Date.now();let ch=false;
@@ -643,8 +668,8 @@ function sendDart(){const now=Date.now();if(now-dT>90){dT=now;send({t:'dart',v:P
 setInterval(()=>{if(!P||!PC||(G.mode!=='player'&&G.mode!=='screen'))return;const st=P.st;
   if(!P.screen&&!P.kicked){P.tk++;if(P.tk%2===0)send({t:'ping'});
     const me=st&&st.players.find(p=>p.id===P.id);if(st&&!me)sendJoin();
-    if(st&&st.r&&st.phase==='clue'&&st.r.sid===P.id&&(!P.priv||P.priv.n!==st.r.n))sendJoin();
-    if(st&&st.phase==='guess'&&st.settings.mode==='solo'&&P.thrown&&!st.r.thrown.includes(P.id))send({t:'guess',v:P.v})}
+    if(st&&st.r&&['clue','guess'].includes(st.phase)&&(st.r.sid===P.id||(st.r.groups||[]).some(g=>g.sid===P.id))&&(!P.priv||P.priv.n!==st.r.n))sendJoin();
+    if(st&&st.phase==='guess'&&st.settings.mode!=='teams'&&P.thrown&&!st.r.thrown.includes(P.id))send({t:'guess',v:P.v})}
   const lost=Date.now()-P.lastHB>12000;if(lost!==G.hostLost){G.hostLost=lost;netBanner()}},2500);
 function leaveAll(){if(PC)PC.close();PC=null;P=null;sess.del('pp-role');history.replaceState(null,'',location.pathname+(CUSTOM_BROKER?'?broker='+encodeURIComponent(CUSTOM_BROKER):''))}
 
@@ -680,7 +705,7 @@ let TICKS='';for(let u=0;u<=100;u+=5)TICKS+=`<path class="wtk" d="M${wpt(u,u%10?
 let hid=0;
 function board(o){const[l,r]=o.card||['…','…'];const ds=o.darts||[];const lvs=ds.length>1?levels(ds,o.span||10):1;let side='';
   if(o.side){const id='h'+(hid++%1000),c=col(o.side.c);side=`<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="${c}" opacity=".4"/></pattern><path d="${o.side.s==='L'?wedge(0,o.side.v):wedge(o.side.v,100)}" fill="url(#${id})"/>`}
-  return`<div class="board${ds.length?'':' nod'}" style="--lvs:${lvs}"><div class="wheel${o.drag?' drag':''}"${o.id?` id="${o.id}"`:''}>
+  return`<div class="board${ds.length?'':' nod'}${o.mini?' dboard':''}" style="--lvs:${lvs}"><div class="wheel${o.drag?' drag':''}"${o.id?` id="${o.id}"`:''}>
     <svg class="wsvg" viewBox="-100 -100 200 100" aria-hidden="true"><path class="wbg" d="${HALF}"/><g class="wzs${o.anim?' anim':''}">${side}${o.target!=null?zones(o.target):''}</g>${TICKS}<path class="wrim" d="${HALF}"/><path class="whub" d="M-10 0A10 10 0 0 1 10 0Z"/></svg>${ds.map(dartEl).join('')}</div>
     <div class="ends"><div class="end l">${AL}<span>${esc(l)}</span></div><div class="end r"><span>${esc(r)}</span>${AR}</div></div></div>`}
 const qrCache={};
@@ -734,7 +759,7 @@ function vWait(){frame('wait','<main class="waitbox"><div class="spin"></div><p 
 function vTV(){const isHost=G.mode==='host';const st=isHost?(S&&pub()):(P&&P.st);
   frame('tv','<div class="tv"><header class="tbar" id="tbar"></header><main id="tmain"></main><footer class="tfoot" id="tfoot"></footer></div>');
   if(!st){patch('tbar','<span class="lg">Pile-Poil</span>');patch('tmain','<div class="waitbox"><div class="spin"></div><p class="disp">En attente de l’écran de jeu…</p></div>');patch('tfoot','');return}
-  const solo=st.settings.mode==='solo';
+  const solo=st.settings.mode!=='teams';
   const info=st.phase==='lobby'?'Salle d’attente':st.phase==='end'?'Fin de partie':solo?`Manche ${Math.min(st.turn+1,st.total)} / ${st.total}`:`Premier à ${st.settings.goal} points`;
   patch('tbar',`<span class="lg">Pile-Poil</span><span class="ti">${esc(info)}</span><button class="tbtn" data-a="sound">${Sfx.on&&Sfx.ctx&&Sfx.ctx.state==='running'?'Son activé':'Activer le son'}</button><button class="tbtn" data-a="fs">Plein écran</button><span class="tc">Code<b>${esc(st.room)}</b></span>`);
   patch('tmain',st.phase==='lobby'?tvLobby(st,isHost):st.phase==='end'?tvEnd(st):tvPlay(st),st.phase);
@@ -742,31 +767,37 @@ function vTV(){const isHost=G.mode==='host';const st=isHost?(S&&pub()):(P&&P.st)
 function tvLobby(st,isHost){const url=joinUrl(st.room),on=st.players.filter(p=>p.online);
   const local=location.protocol==='file:'?'<p class="warn">Ce fichier est ouvert en local : les téléphones ne pourront pas ouvrir cette adresse. Mets le jeu en ligne (voir le fichier LISEZMOI) puis ouvre-le depuis son adresse web.</p>':'';
   const ctl=p=>isHost?`<button class="mini" data-a="crown" data-v="${esc(p.id)}" title="Donner la couronne" aria-label="Donner la couronne à ${esc(p.name)}">♛</button><button class="mini" data-a="kick" data-v="${esc(p.id)}" title="Retirer" aria-label="Retirer ${esc(p.name)}">×</button>`:'';
-  const roster=!st.players.length?'<p class="muted">Personne pour l’instant. Scannez le QR code !</p>':st.settings.mode==='teams'
+  const roster=!st.players.length?'<p class="muted">Personne pour l’instant. Scannez le QR code !</p>':st.settings.mode==='duo'?duoRoster(st,ctl,isHost):st.settings.mode==='teams'
     ?`<div class="teams2">${['A','B'].map(t=>`<div class="tcol" style="--c:${TEAMS[t].color}"><h4>Équipe ${TEAMS[t].name}</h4>${st.players.filter(p=>p.team===t).map(p=>`<div>${chip(p,isHost?`<button class="mini" data-a="move" data-v="${esc(p.id)}" title="Changer d’équipe" aria-label="Changer ${esc(p.name)} d’équipe">⇄</button>`+ctl(p):'')}</div>`).join('')||'<p class="muted">Personne</p>'}</div>`).join('')}</div>${isHost?'<p style="margin-top:.8em"><button class="btn alt sm" data-a="shuffle">Mélanger les équipes</button></p>':''}`
     :`<div class="chips">${st.players.map(p=>chip(p,ctl(p))).join('')}</div>`;
   return`<div class="lobby">
     <section class="card joinbox"><h2>Rejoignez avec votre téléphone</h2><div class="qr">${qrSVG(url)}</div>
       <p class="muted">ou ouvrez <span class="url">${esc(url.replace(/^https?:\/\//,'').replace(/\?.*$/,''))}</span> et tapez le code</p><p class="bigcode">${esc(st.room)}</p>${local}</section>
     <section class="lcol"><div class="card"><h3>${plural(on.length,'joueur')} connecté${on.length>1?'s':''}</h3>${roster}</div>
-      <div class="card">${isHost?settingsHTML(st,true):`<h3>Réglages</h3><p>${st.settings.mode==='solo'?'Chacun pour soi · '+plural(st.settings.laps,'tour'):'Deux équipes · premier à '+st.settings.goal}</p>`}</div></section></div>`}
-function canStart(st){const on=st.players.filter(p=>p.online);if(st.settings.mode==='solo')return on.length>=1?'':'Il faut au moins 1 joueur connecté.';
+      <div class="card">${isHost?settingsHTML(st,true):`<h3>Réglages</h3><p>${st.settings.mode!=='teams'?MODES[st.settings.mode]+' · '+plural(st.settings.laps,'tour'):'Équipes · premier à '+st.settings.goal}</p>`}</div></section></div>`}
+const MODES={solo:'Solo',duo:'Duo',teams:'Équipes'};
+const duoLabel=(st,ids)=>ids.map(id=>{const p=st.players.find(x=>x.id===id);return p?p.name:'?'}).join(' & ');
+function duoRows(st){return(st.groups||[]).map((g,i)=>{const ps=g.map(id=>st.players.find(p=>p.id===id)).filter(Boolean);return{id:'d'+i,name:duoLabel(st,g),color:ps[0]?ps[0].color:'#5a5a8c',score:Math.max(0,...ps.map(p=>p.score)),online:true}})}
+function duoRoster(st,ctl,isHost){const gs=st.groups||[],off=st.players.filter(p=>!gs.some(g=>g.includes(p.id)));
+  return`${gs.length?`<div class="dlist">${gs.map((g,i)=>`<div class="dcol"><h4>Duo ${i+1}</h4><div class="chips">${g.map(id=>{const p=st.players.find(x=>x.id===id);return p?chip(p,ctl(p)):''}).join('')}</div></div>`).join('')}</div>`:''}${off.length?`<div class="chips" style="margin-top:.6em">${off.map(p=>chip(p,ctl(p))).join('')}</div>`:''}<p class="muted" style="margin-top:.6em">Les duos se forment dans l’ordre d’arrivée.${gs.some(g=>g.length>2)?' Nombre impair : un trio se forme.':''}</p>${isHost?'<p style="margin-top:.6em"><button class="btn alt sm" data-a="shuffle">Mélanger les duos</button></p>':''}`}
+function canStart(st){const on=st.players.filter(p=>p.online);if(st.settings.mode!=='teams')return on.length>=1?'':'Il faut au moins 1 joueur connecté.';
   const a=on.filter(p=>p.team==='A').length,b=on.filter(p=>p.team==='B').length;return a>=2&&b>=2?'':'Il faut au moins 2 joueurs dans chaque équipe.'}
 function settingsHTML(st,tv){const s=st.settings,why=canStart(st),pr=(k,v)=>String(s[k])===String(v);
   const segb=(k,v,l)=>`<button type="button" data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${pr(k,v)}">${l}</button>`;
   const customVal=G.inputs.custom!=null?G.inputs.custom:(s.custom||'');
   return`<div class="set"><h3>Réglages</h3>
-    <div class="srow"><span>Mode</span><div class="seg">${segb('mode','solo','Chacun pour soi')}${segb('mode','teams','Deux équipes')}</div></div>
-    ${s.mode==='solo'?`<div class="srow"><span>Nombre de tours (chacun sera Souffleur ${s.laps} fois)</span><div class="seg">${segb('laps',1,'1 tour')}${segb('laps',2,'2 tours')}${segb('laps',3,'3 tours')}</div></div>`
+    <div class="srow"><span>Mode</span><div class="seg">${segb('mode','solo','Solo')}${segb('mode','duo','Duo')}${segb('mode','teams','Équipes')}</div></div>
+    ${s.mode!=='teams'?`<div class="srow"><span>Nombre de tours (chacun sera Souffleur ${s.laps} fois)</span><div class="seg">${segb('laps',1,'1 tour')}${segb('laps',2,'2 tours')}${segb('laps',3,'3 tours')}</div></div>`
       :`<div class="srow"><span>Objectif</span><div class="seg">${segb('goal',7,'7 points')}${segb('goal',10,'10 points')}${segb('goal',15,'15 points')}</div></div>`}
     <details id="dcustom"${G.customOpen?' open':''}><summary>Cartes perso (${s.nCustom})</summary>
       <div class="srow"><textarea id="custom" placeholder="Une carte par ligne, par exemple :&#10;Nul en cuisine / Chef étoilé&#10;Soirée chez Max / Soirée chez Léa">${esc(customVal)}</textarea>
       <div class="seg">${segb('base',1,'Avec les cartes du jeu')}${segb('base',0,'Seulement les miennes')}</div></div></details>
     <button class="btn hot wide big" data-a="start"${why?' disabled':''}>Lancer la partie</button>${why?`<p class="muted center">${esc(why)}</p>`:''}</div>`}
-function scoreHTML(st){if(st.settings.mode==='teams')return`<h3>Score</h3><div class="tscore">${['A','B'].map(t=>`<div class="tbox${st.r&&st.r.team===t&&st.phase!=='end'?' on':''}" style="--c:${TEAMS[t].color}"><span>${TEAMS[t].name}</span><b>${st.teams[t]}</b></div>`).join('')}</div><p class="muted" style="margin-top:.6em">Objectif : ${st.settings.goal} points</p>`;
+function scoreHTML(st){if(st.settings.mode==='duo'){const rows=duoRows(st).sort((a,b)=>b.score-a.score);return`<h3>Classement des duos</h3><ol class="rank">${rows.map(x=>`<li><span class="dnm">${dot(x)} ${esc(x.name)}</span><b>${x.score}</b></li>`).join('')}</ol>`}
+  if(st.settings.mode==='teams')return`<h3>Score</h3><div class="tscore">${['A','B'].map(t=>`<div class="tbox${st.r&&st.r.team===t&&st.phase!=='end'?' on':''}" style="--c:${TEAMS[t].color}"><span>${TEAMS[t].name}</span><b>${st.teams[t]}</b></div>`).join('')}</div><p class="muted" style="margin-top:.6em">Objectif : ${st.settings.goal} points</p>`;
   const ps=[...st.players].sort((a,b)=>b.score-a.score);return`<h3>Classement</h3><ol class="rank">${ps.map(p=>`<li>${chip(p)}<b>${p.score}</b></li>`).join('')}</ol>`}
 function teamTag(t){return t?`<span class="chip" style="background:${TEAMS[t].color};color:#fff">Équipe ${TEAMS[t].name}</span>`:''}
-function tvPlay(st){const r=st.r;if(!r)return'';const solo=st.settings.mode==='solo',byId=id=>st.players.find(p=>p.id===id),s=byId(r.sid)||{name:'?',color:'#5a5a8c'};
+function tvPlay(st){const r=st.r;if(!r)return'';if(r.groups)return tvDuo(st);const solo=st.settings.mode!=='teams',byId=id=>st.players.find(p=>p.id===id),s=byId(r.sid)||{name:'?',color:'#5a5a8c'};
   const sName=`${dot(s)} <b>${esc(s.name)}</b>`;let head,darts=[],target=null,side=null,below='',anim=false;
   const clueHead=!r.sid?`<p class="who"><span>Entraînement en solo</span></p><p class="clue">Où se cache la cible ?</p>`:r.clue?`<p class="who">${teamTag(r.team)}<span>Indice de ${sName}</span></p><p class="clue">« ${esc(r.clue)} »</p>`:`<p class="who">${teamTag(r.team)}<span>${sName} a donné son indice</span></p><p class="clue">À vous de viser !</p>`;
   const teamDart=()=>[{k:'team',v:r.dart,c:TEAMS[r.team].color,t:'Équipe '+TEAMS[r.team].name}];
@@ -784,10 +815,17 @@ function tvPlay(st){const r=st.r;if(!r)return'';const solo=st.settings.mode==='s
     if(st.final)below+=`<p class="verdict">${st.settings.mode==='teams'&&st.winner&&TEAMS[st.winner]?'Victoire de l’équipe '+TEAMS[st.winner].name+' !':'Dernière manche terminée !'}</p>`}
   return`<div class="play"><section class="stage">${head}${board({card:r.card,target,darts,side,anim,span:9})}<div class="below">${below}</div></section>
     <aside class="card">${scoreHTML(st)}<div class="minijoin"><div class="qr">${qrSVG(joinUrl(st.room))}</div><span>Pour rejoindre<b>${esc(st.room)}</b></span></div></aside></div>`}
+function tvDuo(st){const r=st.r,rev=st.phase==='reveal',byId=id=>st.players.find(p=>p.id===id);
+  const cards=(r.groups||[]).map((g,i)=>{const gu=g.ids.filter(id=>id!==g.sid),done=gu.length>0&&gu.every(id=>r.thrown.includes(id)),s=byId(g.sid);
+    const darts=rev?Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],k)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'d'+id,v,c:p.color,t:p.name,cls:'drop',i:k}}):[];
+    const gp=g.res?g.res.gp:0;
+    return`<div class="card dcard"><p class="dhead"><b>Duo ${i+1}</b> · ${esc(duoLabel(st,g.ids))}</p>${board({card:g.card,target:rev?g.target:null,darts,anim:rev,span:14,mini:true})}<p class="dstat">${rev?`<span class="pt p${gp}">+${gp}</span> pour le duo`:`${s?esc(s.name)+' souffle · ':'Entraînement · '}${done?'fléchette lancée '+CHECK:'on vise…'}`}</p></div>`}).join('');
+  const head=rev?'<p class="clue" style="font-size:2.2em">Résultats de la manche</p>':'<p class="who">Chaque duo a sa propre roue</p><p class="clue" style="font-size:2.2em">Soufflez votre indice à votre partenaire !</p>';
+  return`<div class="play"><section class="stage">${head}<div class="dgrid">${cards}</div>${st.final&&rev?'<p class="verdict">Dernière manche terminée !</p>':''}</section><aside class="card">${scoreHTML(st)}<div class="minijoin"><div class="qr">${qrSVG(joinUrl(st.room))}</div><span>Pour rejoindre<b>${esc(st.room)}</b></span></div></aside></div>`}
 function tvEnd(st){return`<div class="endv">${endHTML(st,true)}</div>`}
 function endHTML(st,big){if(st.settings.mode==='teams'){const w=st.winner;return`<h2>${w&&TEAMS[w]?'Victoire de l’équipe '+TEAMS[w].name+' !':'Égalité !'}</h2><div class="tscore" style="width:min(100%,30em)">${['A','B'].map(t=>`<div class="tbox" style="--c:${TEAMS[t].color}"><span>Équipe ${TEAMS[t].name}</span><b>${st.teams[t]}</b></div>`).join('')}</div>`}
-  const ps=[...st.players].sort((a,b)=>b.score-a.score),top=ps.slice(0,3),order=[1,0,2].filter(i=>top[i]),h=[3,4.2,2.2];
-  return`<h2>${ps[0]?esc(ps[0].name)+' gagne !':'Fin de partie'}</h2>${big?`<div class="podium">${order.map(i=>`<div class="pod">${dot(top[i])}<span class="nm">${esc(top[i].name)}</span><span class="sc">${plural(top[i].score,'point')}</span><div class="blk" style="height:${h[i]}em">${i+1}</div></div>`).join('')}</div>`:''}
+  const duo=st.settings.mode==='duo',ps=(duo?duoRows(st):[...st.players]).sort((a,b)=>b.score-a.score),top=ps.slice(0,3),order=[1,0,2].filter(i=>top[i]),h=[3,4.2,2.2];
+  return`<h2>${ps[0]?esc(ps[0].name)+(duo&&ps[0].name.includes('&')?' gagnent !':' gagne !'):'Fin de partie'}</h2>${big?`<div class="podium">${order.map(i=>`<div class="pod">${dot(top[i])}<span class="nm">${esc(top[i].name)}</span><span class="sc">${plural(top[i].score,'point')}</span><div class="blk" style="height:${h[i]}em">${i+1}</div></div>`).join('')}</div>`:''}
     <div class="card rankbox"><ol class="rank">${ps.map((p,i)=>`<li><span>${i+1}. ${chip(p)}</span><b>${p.score}</b></li>`).join('')}</ol></div>`}
 function cbtn(act,label,cls='alt',confirmLabel){const c=G.confirm===act;return`<button class="btn ${c?'hot':cls} sm" data-a="${act}">${c?confirmLabel||'Sûr ?':label}</button>`}
 function mjButtons(st,phone){const b=[];
@@ -804,20 +842,22 @@ function vPlayer(){frame('ph','<div class="phone"><header class="pbar" id="pbar"
   const st=P&&P.st;
   if(P&&P.kicked){patch('pbar','<span class="lg">Pile-Poil</span>');patch('pmain','<section class="card center" style="display:grid;gap:1em"><h2>Oups</h2><p>Le maître du jeu t’a retiré de la partie.</p><button class="btn" data-a="home">Retour à l’accueil</button></section>');patch('pfoot','');return}
   if(!st){patch('pbar','<span class="lg">Pile-Poil</span>');patch('pmain','<div class="waitbox" style="min-height:50vh"><div class="spin"></div><p>Connexion…</p></div>');patch('pfoot','');return}
-  const me=st.players.find(p=>p.id===P.id),solo=st.settings.mode==='solo';
+  const me=st.players.find(p=>p.id===P.id),solo=st.settings.mode!=='teams';
   patch('pbar',`<span class="lg">Pile-Poil</span>${me?`<span class="me">${dot(me)}<span>${esc(me.name)} · ${solo?plural(me.score,'pt'):'Équipe '+(TEAMS[me.team]||TEAMS.A).name}</span>${me.mj?CROWN:''}</span>`:''}`);
   if(!me){patch('pmain',`<section class="card center" style="display:grid;gap:.6em"><div class="spin"></div><p class="disp">On t’ajoute…</p><p class="muted">Partie ${esc(st.room)}</p></section>`);patch('pfoot','');return}
   patch('pmain',phoneMain(st,me),st.phase+(st.r?st.r.n:''));
   patch('pfoot',me.mj&&!['lobby','end'].includes(st.phase)?`<span class="lbl">MJ</span>${mjButtons(st,true)}`:'')}
-function phoneMain(st,me){const r=st.r,solo=st.settings.mode==='solo',byId=id=>st.players.find(p=>p.id===id),mjp=st.players.find(p=>p.mj);
+function phoneMain(st,me){const r=st.r,solo=st.settings.mode!=='teams',byId=id=>st.players.find(p=>p.id===id),mjp=st.players.find(p=>p.mj);
   if(st.phase==='lobby'){const tm=st.settings.mode==='teams';
     return`<section class="card hello" style="--c:${col(me.color)}"><p class="muted">Tu es dans la partie ${esc(st.room)}</p><h2>${esc(me.name)}</h2>
+      ${st.settings.mode==='duo'?(()=>{const g=(st.groups||[]).find(g=>g.includes(me.id));return`<p style="margin-top:.5em;font-weight:900">${g&&g.length>1?'Ton duo : '+esc(duoLabel(st,g)):'Ton duo sera formé au lancement'}</p>`})():''}
       ${tm?`<p style="margin:.6em 0 .4em;font-weight:900">Ton équipe</p><div class="seg">${['A','B'].map(t=>`<button data-a="team" data-v="${t}" aria-pressed="${me.team===t}" style="${me.team===t?`background:${TEAMS[t].color};color:#fff`:''}">${TEAMS[t].name}</button>`).join('')}</div>`:''}</section>
       ${me.mj?`<section class="card">${settingsHTML(st,false)}</section>`:`<p class="center muted">En attente du lancement par ${mjp?'<b>'+esc(mjp.name)+'</b>':'le maître du jeu'}…</p>`}
-      <section class="card"><h3 style="font-size:1.2rem">${plural(st.players.length,'joueur')}</h3>${tm?['A','B'].map(t=>`<p style="font-weight:900;color:${TEAMS[t].color};margin:.4em 0">${TEAMS[t].name}</p><div class="chips">${st.players.filter(p=>p.team===t).map(p=>chip(p)).join('')}</div>`).join(''):`<div class="chips">${st.players.map(p=>chip(p)).join('')}</div>`}</section>
+      <section class="card"><h3 style="font-size:1.2rem">${plural(st.players.length,'joueur')}</h3>${st.settings.mode==='duo'?duoRoster(st,()=>'',false):tm?['A','B'].map(t=>`<p style="font-weight:900;color:${TEAMS[t].color};margin:.4em 0">${TEAMS[t].name}</p><div class="chips">${st.players.filter(p=>p.team===t).map(p=>chip(p)).join('')}</div>`).join(''):`<div class="chips">${st.players.map(p=>chip(p)).join('')}</div>`}</section>
       ${cbtn('leave','Quitter la partie','alt','Vraiment quitter ?')}`}
   if(st.phase==='end')return`<section class="card center" style="display:grid;gap:1em;justify-items:center">${endHTML(st,false)}</section>${me.mj?'<button class="btn hot wide big" data-a="lobby">Rejouer avec les mêmes joueurs</button>':'<p class="center muted">Le maître du jeu peut relancer une partie.</p>'}<button class="link" data-a="home">Quitter</button>`;
   if(!r)return'';
+  if(r.groups)return phoneDuo(st,me);
   const s=byId(r.sid)||{name:'?',color:'#5a5a8c'},iAmS=r.sid===me.id,pv=P.priv&&P.priv.n===r.n?P.priv:null;
   const myTeam=!solo&&me.team===r.team,tName=t=>TEAMS[t].name;
   const clueBox=r.sid?`<section class="banner"><p class="small muted">Indice de ${esc(s.name)}${r.team?' · Équipe '+tName(r.team):''}</p><p class="cluebig">${r.clue?'« '+esc(r.clue)+' »':'Écoute son indice !'}</p></section>`:`<section class="banner"><p class="small muted">Entraînement en solo</p><p class="cluebig">Où se cache la cible ?</p></section>`;
@@ -851,6 +891,20 @@ function phoneMain(st,me){const r=st.r,solo=st.settings.mode==='solo',byId=id=>s
       out=`<section class="card center"><p class="muted">Équipe ${tName(r.team)}</p><p class="bigpts">+${res.p}</p>${r.counter?`<p>Pari de l’équipe ${tName(other(r.team))} : ${res.ok?'+1, bien vu !':'raté'}</p>`:''}</section>`}
     const side=!solo&&r.counter?{s:r.counter,v:r.dart,c:TEAMS[other(r.team)].color}:null;
     return`${clueBox}${board({card:r.card,target:r.target,darts:ds,anim:true,side,span:24})}${out}${me.mj?`<button class="btn hot wide big" data-a="next">${st.final?'Voir le classement final':'Manche suivante'}</button>`:`<p class="center muted">${st.final?'Dernière manche ! ':''}En attente du maître du jeu…</p>`}`}
+  return''}
+
+function phoneDuo(st,me){const r=st.r,byId=id=>st.players.find(p=>p.id===id),g=r.groups.find(g=>g.ids.includes(me.id));
+  if(!g)return'<section class="card center"><p class="disp" style="font-size:1.4rem">Tu joues à la prochaine manche</p><p class="muted">On t’ajoute à un duo dès la manche suivante.</p></section>';
+  const mate=g.ids.filter(id=>id!==me.id).map(byId).filter(Boolean),mates=mate.map(p=>'<b>'+esc(p.name)+'</b>').join(' et '),pv=P.priv&&P.priv.n===r.n?P.priv:null,s=byId(g.sid);
+  if(st.phase==='guess'){
+    if(g.sid===me.id){const done=mate.length>0&&mate.every(p=>r.thrown.includes(p.id));
+      if(!pv)return'<section class="card center"><div class="spin"></div><p>Chargement de ta carte secrète…</p></section>';
+      return`<section class="banner hot"><h2>À toi de souffler !</h2><p>Dis ton indice à ${mates} (à voix haute ou à l’oreille) pour qu’il tombe pile sur la cible.</p></section>${board({card:pv.card,target:pv.target})}<section class="card center"><p>${done?'Fléchette lancée '+CHECK:'Ton duo vise…'}</p></section>${g.ids.some(id=>r.thrown.includes(id))?'':`<button class="btn alt sm" data-a="reroll"${g.rerolls>0?'':' disabled'}>Changer de carte (${g.rerolls})</button>`}`}
+    const head=`<section class="banner"><p class="small muted">${s?'Ton duo avec '+esc(s.name):'Entraînement'}</p><p class="cluebig">${s?'Écoute l’indice de '+esc(s.name)+' !':'Où se cache la cible ?'}</p></section>`;
+    if(P.thrown)return`${head}${board({card:g.card,darts:[{k:'me',v:P.v,c:me.color,t:'Ta fléchette'}]})}<section class="card center"><p class="disp" style="font-size:1.4rem">Fléchette lancée !</p><p class="muted">On attend les autres duos.</p></section><button class="btn alt wide" data-a="unthrow">Modifier ma fléchette</button>`;
+    return`${head}${board({card:g.card,drag:true,id:'trk',darts:[{k:'me',v:P.v,c:me.color,t:'Toi',cls:'me'}]})}<p class="small muted center">Fais glisser ton doigt sur la roue.</p><div class="nudge"><button class="nb" data-a="nudge" data-v="-1" aria-label="Un peu à gauche">‹</button><button class="btn hot big" data-a="throw">Je lance !</button><button class="nb" data-a="nudge" data-v="1" aria-label="Un peu à droite">›</button></div>`}
+  if(st.phase==='reveal'){const ds=Object.entries(r.guesses||{}).filter(([id])=>g.ids.includes(id)).map(([id,v],i)=>{const p=byId(id)||{name:'?',color:'#5a5a8c'};return{k:'g'+id,v,c:p.color,t:id===me.id?'Toi':p.name,cls:'drop',i}}),gp=g.res?g.res.gp:0;
+    return`${board({card:g.card,target:g.target,darts:ds,anim:true,span:24})}<section class="card center"><p class="muted">${gp===4?'Pile-poil !':gp?'Bien joué !':'Raté…'} Pour votre duo</p><p class="bigpts">+${gp}</p></section>${me.mj?`<button class="btn hot wide big" data-a="next">${st.final?'Voir le classement final':'Manche suivante'}</button>`:`<p class="center muted">${st.final?'Dernière manche ! ':''}En attente du maître du jeu…</p>`}`}
   return''}
 
 /* ============ interactions ============ */
@@ -888,7 +942,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='joinform'){playerJoin($('#jcode').value,$('#jname').value,false)}
   if(f.id==='clueform'){const v=$('#clue').value.trim();if(!v)return toast('Écris un indice d’abord.');send({t:'clue',text:v});$('#clue').blur()}});
 let drag=null;
-function setMyV(v){const st=P&&P.st;if(!st||!st.r)return;v=num(v);if(v==null)return;const solo=st.settings.mode==='solo';if(solo&&P.thrown)return;
+function setMyV(v){const st=P&&P.st;if(!st||!st.r)return;v=num(v);if(v==null)return;const solo=st.settings.mode!=='teams';if(solo&&P.thrown)return;
   P.v=v;P.lastLocal=Date.now();G.dpos.me=v;placeDarts();if(!solo)sendDart()}
 function moveTo(e){const t=document.getElementById('trk');if(!t)return;const rc=t.getBoundingClientRect();if(!rc.width)return;const cx=rc.left+rc.width/2;let a=Math.atan2(rc.bottom-e.clientY,e.clientX-cx);if(a<0)a=e.clientX<cx?Math.PI:0;setMyV((1-a/Math.PI)*100)}
 app.addEventListener('pointerdown',e=>{const t=e.target.closest('.wheel.drag');if(!t)return;e.preventDefault();drag=true;try{t.setPointerCapture(e.pointerId)}catch{}moveTo(e)});

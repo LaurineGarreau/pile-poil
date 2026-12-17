@@ -8,8 +8,9 @@ Tout le jeu tient dans un seul fichier : `index.html`.
 
 À chaque manche, un joueur devient **le Souffleur**. Son téléphone lui montre en secret où se cache la cible sur une roue en demi-cercle, entre deux extrêmes (par exemple *Ennuyeux ↔ Palpitant*). Il dit son indice **à voix haute** (*« Un match de curling »*), appuie sur « J’ai dit mon indice », et les autres plantent leur fléchette à l'endroit où l'indice les amène.
 
-- **Chacun pour soi** : tout le monde vise en même temps sur son téléphone. Pile au centre, c'est 4 points, puis 3, puis 2. Le Souffleur gagne la moyenne des points de la tablée. Chacun est Souffleur 1, 2 ou 3 fois.
-- **Deux équipes** (Cerise contre Myrtille) : l'équipe du Souffleur place ensemble une seule fléchette (tout le monde peut la bouger en direct), puis l'équipe adverse parie que la cible est « à gauche » ou « à droite » pour 1 point. La première équipe à 7, 10 ou 15 points gagne. Une équipe qui fait 4 alors qu'elle est derrière au score rejoue tout de suite.
+- **Solo** : tout le monde vise en même temps sur son téléphone. Pile au centre, c'est 4 points, puis 3, puis 2. Le Souffleur gagne la moyenne des points de la tablée. Chacun est Souffleur 1, 2 ou 3 fois.
+- **Duo** : les joueurs sont regroupés par deux (un trio si le nombre est impair), sans limite de nombre de duos. À chaque manche, chaque duo a sa propre carte et sa propre cible : l'un souffle l'indice à son partenaire, l'autre lance la fléchette, puis on inverse. Les points vont au duo, et le classement se fait par duo. Quelqu'un qui arrive en cours de partie est ajouté à un duo à la manche suivante.
+- **Équipes** (Cerise contre Myrtille) : l'équipe du Souffleur place ensemble une seule fléchette (tout le monde peut la bouger en direct), puis l'équipe adverse parie que la cible est « à gauche » ou « à droite » pour 1 point. La première équipe à 7, 10 ou 15 points gagne. Une équipe qui fait 4 alors qu'elle est derrière au score rejoue tout de suite.
 
 Seul(e) ? Lance la partie avec un seul joueur : c'est un **entraînement** de 5 manches où tu dois deviner où se cache la cible, sans Souffleur. Pratique pour tester.
 
